@@ -4,12 +4,15 @@
 대원칙은 "AI 는 트레이너 조언과 상충하지 않는다" 다.
 
 오늘:
-  * 규칙 한 줄 — 오늘 합계를 목표와 견준다. 앞선 끼니가 비어 있으면 "적지 않은 끼니가
-    있나요?" 로 기록부터 받는다. 이때는 메뉴를 고르지 않고 **추천 메뉴 리스트도 열지
-    않는다** — 리스트가 없으면 그 자리에서 AI 를 부르게 되는데, 빠진 기록을 두고 고른
-    메뉴는 곧 바뀐다.
+  * 규칙 한 줄 — 오늘 합계를 목표와 견준다. 두 끼니 이상 적었고 한 끼니가 눈에 띄게
+    많거나(나트륨·칼로리) 적으면(단백질) **그 끼니를 원인으로** 덧붙인다(#3561).
+    합계 수치는 위 요약 카드가 크게 보여 주므로 따로 되풀이하지 않는다.
+  * 기록이 하나라도 있으면 언제나 피드백을 준다. 빈 끼니를 "적지 않은 끼니가 있나요?"
+    로 묻던 분기는 없앴다(#3561) — 저녁 시각이 지나도 비어 있으면 "저녁이 아직이면"
+    으로 다음 식사를 권한다.
   * 다음 식사 한 문장 — 4주 추천 메뉴 리스트(`diet_menu_plan`)에서 오늘 가장 큰
-    부족·초과를 메우는 태그의 메뉴를 고른다. **이 조회에서는 AI 를 부르지 않는다**
+    부족·초과를 메우는 태그의 메뉴를 고른다. 고른 이유가 오늘 실제로 필요한 것이면
+    **이유 한 문장**을 붙인다. **이 조회에서는 AI 를 부르지 않는다**
     (리스트가 없을 때 만드는 한 번만 부른다). 끼니를 기록할 때마다 다시 계산한다.
   * 추천 이유가 충족되면 다른 메뉴로 바뀐다 — 그 태그의 부족·초과가 풀리면 다음
     태그의 메뉴를 고른다.
@@ -20,7 +23,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import select
@@ -41,8 +44,8 @@ STATE_LANG = "ko"
 PERIOD_TODAY = "today"
 
 MAIN_SLOTS = (catalog.SLOT_BREAKFAST, catalog.SLOT_LUNCH, catalog.SLOT_DINNER)
-#: 이 시각이 지났는데 그 끼니가 없으면 "적지 않은 끼니" 로 본다. 다음 식사도 이
-#: 시각 전의 끼니 가운데서 고른다.
+#: 다음 식사는 이 시각 전의 끼니 가운데서 고른다. 저녁 시각이 지났는데 저녁이 비어
+#: 있으면 "저녁이 아직이면" 으로 권한다.
 MEAL_DEADLINES = {
     catalog.SLOT_BREAKFAST: time(11, 0),
     catalog.SLOT_LUNCH: time(15, 0),
@@ -60,6 +63,9 @@ CALORIE_HIGH_RATIO = 0.9
 SUGAR_HIGH_RATIO = 0.7
 #: 저녁까지 먹고도 칼로리가 이보다 적으면 간식으로 채우자고 한다.
 CALORIE_LOW_RATIO = 0.7
+#: 원인 끼니는 다른 끼니와 하루 목표의 이 비율 이상 차이 날 때만 짚는다(#3561).
+#: 차이가 작으면 원인을 지어내지 않는다.
+CAUSE_GAP_RATIO = 0.1
 #: 최근 며칠 안에 추천한 메뉴를 뒤로 미룰지.
 RECENT_PICK_DAYS = 3
 
@@ -83,6 +89,15 @@ class DietAdvice:
 
 
 @dataclass(frozen=True)
+class SlotTotals:
+    """주 끼니 하나의 합계(반올림한 값) — 원인 끼니를 고를 때 쓴다."""
+
+    kcal: int
+    protein_g: int
+    sodium_mg: int
+
+
+@dataclass(frozen=True)
 class TodayTotals:
     kcal: int
     protein_g: float
@@ -90,9 +105,20 @@ class TodayTotals:
     sugar_g: float
     slots: frozenset[str]
     has_entries: bool
+    #: 기록한 주 끼니(아침·점심·저녁)별 합계. 간식은 넣지 않는다.
+    per_slot: dict[str, SlotTotals] = field(default_factory=dict)
 
 
 def today_totals(entries) -> TodayTotals:
+    per_slot = {
+        slot: SlotTotals(
+            kcal=round(sum(e.total_calories for e in of_slot)),
+            protein_g=round(sum(e.protein_g for e in of_slot)),
+            sodium_mg=round(sum(e.sodium_mg for e in of_slot)),
+        )
+        for slot in MAIN_SLOTS
+        if (of_slot := [e for e in entries if e.meal_type == slot])
+    }
     return TodayTotals(
         kcal=round(sum(e.total_calories for e in entries)),
         protein_g=sum(e.protein_g for e in entries),
@@ -100,12 +126,21 @@ def today_totals(entries) -> TodayTotals:
         sugar_g=sum(e.sugar_g for e in entries),
         slots=frozenset(e.meal_type for e in entries),
         has_entries=bool(entries),
+        per_slot=per_slot,
     )
 
 
-def missing_meal(slots: frozenset[str], at: time) -> bool:
-    """시각이 지났는데 비어 있는 끼니가 있는가."""
-    return any(s not in slots and at >= MEAL_DEADLINES[s] for s in MAIN_SLOTS)
+def cause_slot(values: dict[str, int], target: float, *, lowest: bool = False) -> str | None:
+    """가장 많은(또는 적은) 주 끼니. 두 끼니 이상이고, 다음 끼니와 목표의
+    `CAUSE_GAP_RATIO` 이상 차이 날 때만 — 아니면 None."""
+    if len(values) < 2:
+        return None
+    order = [s for s in MAIN_SLOTS if s in values]
+    ranked = sorted(order, key=lambda s: values[s], reverse=not lowest)
+    first, second = ranked[0], ranked[1]
+    if abs(values[first] - values[second]) < target * CAUSE_GAP_RATIO:
+        return None
+    return first
 
 
 def next_slot(slots: frozenset[str], at: time) -> str | None:
@@ -185,17 +220,27 @@ def pick_menu(
     return menus[0] if menus else None
 
 
-def analysis_today(t: TodayTotals, targets: inputs.DietTargets, at: time) -> Line:
+def analysis_today(t: TodayTotals, targets: inputs.DietTargets) -> Line:
     if not t.has_entries:
         return line("today_empty")
-    if missing_meal(t.slots, at):
-        return line("today_missing_meal")
+    slots = t.per_slot
     if t.sodium_mg > targets.sodium_mg:
+        values = {s: v.sodium_mg for s, v in slots.items()}
+        if (slot := cause_slot(values, targets.sodium_mg)) is not None:
+            return line("today_sodium_over_slot", sodium_mg=t.sodium_mg, slot=slot,
+                        slot_sodium_mg=values[slot])
         return line("today_sodium_over", sodium_mg=t.sodium_mg)
     if t.kcal > targets.calories * CALORIE_OVER_RATIO:
+        values = {s: v.kcal for s, v in slots.items()}
+        if (slot := cause_slot(values, targets.calories)) is not None:
+            return line("today_calorie_over_slot", kcal=t.kcal, slot=slot, slot_kcal=values[slot])
         return line("today_calorie_over", kcal=t.kcal)
     gap = round(targets.protein_g - t.protein_g)
     if gap >= PROTEIN_GAP_G:
+        values = {s: v.protein_g for s, v in slots.items()}
+        if (slot := cause_slot(values, targets.protein_g, lowest=True)) is not None:
+            return line("today_protein_left_slot", protein_g=gap, slot=slot,
+                        slot_protein_g=values[slot])
         return line("today_protein_left", protein_g=gap)
     return line("today_balanced", kcal=t.kcal)
 
@@ -209,17 +254,20 @@ class TodayDecision:
     slot: str | None
     needs: list[str]
     satisfied: set[str]
-    #: 메뉴 없이 정해진 다음 할 일(빈 끼니를 물을 때·마무리). 메뉴를 고르면 덮어쓴다.
+    #: 메뉴 없이 정해진 다음 할 일(마무리). 메뉴를 고르면 덮어쓴다.
     action: Line | None
     action_source: str | None
+    #: 그 끼니의 시각이 지났는데 비어 있다 — "저녁이 아직이면" 으로 권한다.
+    late: bool = False
 
 
 def decide_today(t: TodayTotals, targets: inputs.DietTargets, at: time) -> TodayDecision:
-    analysis = analysis_today(t, targets, at)
-    if analysis.key == "today_missing_meal":
-        # 빠진 끼니를 묻는 동안은 메뉴를 고르지 않는다 — 리스트도 열지 않는다.
-        return TodayDecision(analysis, None, [], set(), line("today_log_first"), "rules")
+    analysis = analysis_today(t, targets)
     slot = next_slot(t.slots, at)
+    late = False
+    if slot is None and t.has_entries and catalog.SLOT_DINNER not in t.slots:
+        # 저녁 시각이 지났는데 저녁이 없다 — 아직 안 먹었을 수 있다.
+        slot, late = catalog.SLOT_DINNER, True
     if slot is not None:
         needs = needs_today(t, targets)
     elif t.has_entries:
@@ -230,14 +278,19 @@ def decide_today(t: TodayTotals, targets: inputs.DietTargets, at: time) -> Today
     if slot is None:
         done = line("today_done") if t.has_entries else None
         return TodayDecision(analysis, None, [], set(), done, "rules" if done else None)
-    return TodayDecision(analysis, slot, needs, satisfied_today(t, targets), None, None)
+    return TodayDecision(analysis, slot, needs, satisfied_today(t, targets), None, None, late)
 
 
-def menu_line(slot: str, menu: diet_menu_plan.PlanMenu) -> Line:
+def menu_line(decision: TodayDecision, menu: diet_menu_plan.PlanMenu) -> Line:
+    """다음 식사 문장. 고른 메뉴의 태그가 오늘 필요한 것이면 이유를 붙인다(#3561)."""
     # 키워드는 문장에 싣지 않지만 값으로는 준다 — 앱이 따로 보여 줄 수 있다.
+    slot = decision.slot
+    why = {"reason": menu.tag} if menu.tag in decision.needs else {}
+    suffix = "_why" if why else ""
     if slot == catalog.SLOT_SNACK:
-        return line("next_snack", menu=menu.name, keyword=menu.keyword)
-    return line("next_meal", slot=slot, menu=menu.name, keyword=menu.keyword)
+        return line(f"next_snack{suffix}", menu=menu.name, keyword=menu.keyword, **why)
+    key = "next_meal_late" if decision.late else "next_meal"
+    return line(f"{key}{suffix}", slot=slot, menu=menu.name, keyword=menu.keyword, **why)
 
 
 # ── 추천한 메뉴 기억 ─────────────────────────────────────────────────────
@@ -319,7 +372,7 @@ def today_advice(
         )
         if menu is not None:
             _remember_pick(db, user_id, today, menu.name)
-            action, source = menu_line(decision.slot, menu), "plan"
+            action, source = menu_line(decision, menu), "plan"
     analysis = decision.analysis
 
     return DietAdvice(
