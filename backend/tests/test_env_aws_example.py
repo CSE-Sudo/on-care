@@ -43,6 +43,7 @@ _AWS_INTENTIONALLY_OMITTED: dict[str, str] = {
     "EXERCISE_NAME_AI": "운동 이름 AI 접기 — 운영은 기본값(true).",
     "KAKAO_TIMEOUT_SECONDS": "카카오 호출 대기 — 기본값이 운영값이다.",
     "RECOGNIZER_THINKING_BUDGET": "식단 사진 인식 사고 예산 — 기본값(0, 사고 끄기)이 운영값이다.",
+    "RECOGNIZER_HEDGE_AFTER_SECONDS": "식단 사진 인식을 다시 보내는 대기 — 기본값(7초)이 운영값이다.",
     "SESSION_MAX_DAYS": "로그인 한 번의 최대 기간(모바일) — 기본값(90일)이 운영값이다(#3086).",
     "WEB_SESSION_MAX_DAYS": "로그인 한 번의 최대 기간(웹) — 기본값(30일)이 운영값이다(#3086).",
     "REFRESH_REUSE_GRACE_SECONDS": "동시 갱신으로 보는 refresh 재사용 유예 — 기본값(30초)이 운영값이다(#3086).",
