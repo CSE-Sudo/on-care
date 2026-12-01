@@ -19,11 +19,13 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core import clock
 from app.services import health_focus
 from app.core.config import get_settings
 from app.core.security import hash_password
@@ -399,15 +401,31 @@ def _seed_member_genders(db: Session) -> None:
         _safe_commit(db, "회원 성별 시드 충돌")
 
 
+#: 시드 담당 링크를 며칠 전에 맺은 것으로 둘까. 회원 기록 시드(`seed_roster.HISTORY_WEEKS`,
+#: 18주)와 같은 길이다.
+#:
+#: 링크를 기동 시각(now)으로 만들면 관리 신호(`client_signals.decide_signals`)가 "새로 맺은
+#: 지 3일 안 된 회원" 유예에 걸려 통증·불편 말고는 하나도 서지 않았다 — 실서버 데모
+#: 대시보드의 `활동 피드백` 이 비고 `관리 필요` 가 0 이었다. 몇 달 치 기록을 심어 둔
+#: 회원을 오늘 처음 맡은 회원으로 보는 셈이라, 링크도 기록과 같은 때로 되돌린다.
+LINK_SEEDED_DAYS_AGO = 18 * 7
+
+
 def _seed_client_links(db: Session) -> None:
     """트레이너↔회원 담당 링크(멱등). 트레이너/회원 역할이 맞아야만 링크한다."""
     trainer = db.scalar(select(models.User).where(models.User.id == TRAINER_ID))
     if trainer is None or trainer.role != "trainer":
         # 트레이너 계정이 없거나(시드 스킵) 역할이 트레이너가 아니면 링크를 만들지 않는다.
         return
+    linked_at = clock.now_utc() - timedelta(days=LINK_SEEDED_DAYS_AGO)
     for user_id, _email, _name, focus, active, dormant, order in _MEMBERS:
         link_id = f"tc-{TRAINER_ID}-{user_id}"
-        if db.scalar(select(models.TrainerClient.id).where(models.TrainerClient.id == link_id)):
+        existing = db.get(models.TrainerClient, link_id)
+        if existing is not None:
+            # 이미 심긴 링크(예전 시드는 기동 시각으로 만들었다)도 같은 때로 되돌린다.
+            # 더 앞선 값이면 그대로 둔다 — 늦추기만 하지 않는다.
+            if existing.created_at is None or existing.created_at > linked_at:
+                existing.created_at = linked_at
             continue
         member = db.scalar(select(models.User).where(models.User.id == user_id))
         if member is None:
@@ -428,5 +446,6 @@ def _seed_client_links(db: Session) -> None:
             active=active,
             dormant=dormant,
             sort_order=order,
+            created_at=linked_at,
         ))
     _safe_commit(db, "담당 링크 시드 충돌")

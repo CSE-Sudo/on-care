@@ -17,6 +17,7 @@ import logging
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
@@ -201,6 +202,56 @@ def _at(day: date, hour: int) -> datetime:
     return datetime.combine(day, time(hour, 0), tzinfo=clock.SEOUL)
 
 
+#: 할 일 진행률 시드가 덮는 지난 날 수. 트레이너 웹 목업 이력
+#: (`demo_task_history.dart` 의 `windowDays`)과 같다.
+TASK_PROGRESS_DAYS = 21
+
+
+def task_progress_shape(day: date, days_ago: int) -> tuple[int, int, int]:
+    """하루의 (전체, 그날 처리, 이월 처리). 트레이너 웹 목업 이력의 `_shapeOf` 와 같다.
+
+    주중은 목록이 길고 주말은 짧고, 처리율은 요일마다 다르다 — 막대가 모두 같은
+    높이인 그림이 되지 않게.
+    """
+    if days_ago == 1:
+        return (7, 5, 1)
+    return {
+        5: (4, 3, 0),  # 토
+        6: (3, 3, 0),  # 일
+        0: (8, 6, 1),  # 월
+        1: (7, 7, 0),  # 화
+        2: (6, 4, 1),  # 수
+        3: (7, 6, 0),  # 목
+    }.get(day.weekday(), (8, 7, 1))
+
+
+def seed_task_progress(db: Session, today: date) -> None:
+    """대시보드 `할 일 진행률` 의 지난 [TASK_PROGRESS_DAYS]일 하루 요약.
+
+    실계정 그래프는 저장된 하루 요약만 읽는다(#2671). 데모 계정은 아무도 매일 체크하지
+    않으니 실서버 데모에서 그래프가 늘 `기록 없음` 이었다. 오늘은 넣지 않는다 — 오늘
+    할 일 카드가 실제 목록으로 직접 저장한다. **비어 있는 날만** 채우고 트레이너가
+    실제로 저장한 날은 덮어쓰지 않는다. 지난 할 일 키(`pending_keys`)는 비워 둔다 —
+    실제 미션 키가 아닌 값을 넣으면 오늘 화면에 없는 일이 밀린 일로 선다.
+    """
+    for days_ago in range(1, TASK_PROGRESS_DAYS + 1):
+        day = today - timedelta(days=days_ago)
+        total, done, carried = task_progress_shape(day, days_ago)
+        db.execute(
+            insert(models.TrainerDailyTaskProgress)
+            .values(
+                trainer_id=TRAINER_ID,
+                date=day.isoformat(),
+                total=total,
+                completed_today=done,
+                completed_carried_over=carried,
+                pending_keys_json="[]",
+                dismissed_keys_json="[]",
+            )
+            .on_conflict_do_nothing(index_elements=["trainer_id", "date"])
+        )
+
+
 def seed_trainer_notes() -> None:
     """데모 트레이너의 기록 시드(멱등). 트레이너 계정이 없으면 건너뛴다."""
     db: Session = SessionLocal()
@@ -224,6 +275,7 @@ def seed_trainer_notes() -> None:
         seed_drafts(db, today)
         seed_past_pt_notes(db, today)
         seed_past_consults(db, today, valid)
+        seed_task_progress(db, today)
         _safe_commit(db)
     finally:
         db.close()
