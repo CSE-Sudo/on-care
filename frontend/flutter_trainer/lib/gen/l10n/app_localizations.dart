@@ -964,6 +964,12 @@ abstract class AppLocalizations {
   /// **'아직 담당 회원이 없어요. 회원을 등록하면 식단·운동 데이터를 모아 코칭 포인트를 짚어 드릴게요.'**
   String get dashAiNoClients;
 
+  /// No description provided for @dashAiAllClear.
+  ///
+  /// In ko, this message translates to:
+  /// **'모든 회원이 순조롭게 진행 중이에요. 이행률이 떨어지거나 식단 피드백이 밀리면 여기에서 먼저 알려 드릴게요.'**
+  String get dashAiAllClear;
+
   /// No description provided for @dashTodaySchedule.
   ///
   /// In ko, this message translates to:
