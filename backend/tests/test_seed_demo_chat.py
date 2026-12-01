@@ -113,29 +113,21 @@ def test_reseeding_overwrites_an_older_thread(client, db_session):
     assert db_session.get(ChatMessage, stray_id) is None
 
 
-def test_knee_message_is_seeded_as_a_chat_insight_memo(client, db_session):
-    """무릎 불편을 말한 대화가 감지 메모로도 남는다 (#1655).
+def test_knee_message_is_not_pre_added_as_a_memo(client, db_session):
+    """무릎 불편 대화는 감지 메모 없이 시드된다.
 
-    데모 계정이 실 API 로 프로그램 탭을 열었을 때 `최근 7일 AI 감지 메모` 칸이
-    비어 있으면, 트레이너 웹 로컬 데모와 같은 화면이 아니다. `insight_id` 가 앱이
-    만드는 값과 같은 규칙이라, 채팅에서 그 배너를 눌러도 메모가 두 번 쌓이지 않는다.
+    시연에서 트레이너가 배너의 `메모에 추가` 를 눌러 `메모 추가됨` 으로 바뀌는
+    모습을 보여야 한다. 미리 심으면 채팅을 열자마자 이미 추가된 상태다.
     """
     from app.models.models import TrainerClientMemo
 
     memos = db_session.scalars(
-        select(TrainerClientMemo)
-        .where(
+        select(TrainerClientMemo).where(
             TrainerClientMemo.member_id == _MEMBER_ID,
             TrainerClientMemo.source == "chat_insight",
         )
-        .order_by(TrainerClientMemo.created_at.desc())
     ).all()
-
-    assert [m.body for m in memos] == ["무릎 불편 감지"]
-    knee = memos[0]
-    assert knee.insight_kind == "discomfort"
-    # `"{메시지 id}:discomfort"` — 앱의 ChatContextInsight.id 와 같은 규칙.
-    assert knee.insight_id == f"seed-chat-{_MEMBER_ID}-18:discomfort"
+    assert memos == []
 
 
 def test_trainer_files_are_seeded_in_the_same_places_as_the_apps(client, db_session):
@@ -174,21 +166,47 @@ def test_trainer_files_are_seeded_in_the_same_places_as_the_apps(client, db_sess
     assert image.attachment_file_size == len(image_bytes)
 
 
-def test_reseeding_drops_the_memo_left_at_an_old_message_id(client, db_session):
-    """순번이 밀려 메모 id 가 바뀌어도 옛 id 의 메모가 남지 않는다. (#2788)"""
+def test_reseeding_clears_seeded_and_demo_added_memos(client, db_session):
+    """시드를 다시 돌리면 시드 대화의 감지 메모가 모두 지워진다.
+
+    예전 시드 행(`seed-memo-`)과 시연 중 트레이너가 눌러 생긴 행을 함께 지워,
+    시연을 처음 상태에서 다시 할 수 있다. 다른 출처의 메모는 남는다.
+    """
     from app.db.seed_member_data import seed_member_health_data
     from app.db.seed_trainer import TRAINER_ID
     from app.models.models import TrainerClientMemo
 
-    db_session.add(TrainerClientMemo(
-        id=f"seed-memo-{_MEMBER_ID}-16",
-        trainer_id=TRAINER_ID,
-        member_id=_MEMBER_ID,
-        body="무릎 불편 감지",
-        source="chat_insight",
-        insight_id=f"seed-chat-{_MEMBER_ID}-16:discomfort",
-        insight_kind="discomfort",
-    ))
+    # 예전 시드 행(옛 순번)과 시연 중 눌러 생긴 행(지금 순번).
+    insight = f"seed-chat-{_MEMBER_ID}-18:discomfort"
+    db_session.add_all([
+        TrainerClientMemo(
+            id=f"seed-memo-{_MEMBER_ID}-16",
+            trainer_id=TRAINER_ID,
+            member_id=_MEMBER_ID,
+            body="무릎 불편 감지",
+            source="chat_insight",
+            insight_id=f"seed-chat-{_MEMBER_ID}-16:discomfort",
+            insight_kind="discomfort",
+        ),
+        TrainerClientMemo(
+            id="memo-added-in-demo",
+            trainer_id=TRAINER_ID,
+            member_id=_MEMBER_ID,
+            body="무릎 불편 감지",
+            source="chat_insight",
+            insight_id=insight,
+            insight_kind="discomfort",
+        ),
+        TrainerClientMemo(
+            id="memo-real-chat",
+            trainer_id=TRAINER_ID,
+            member_id=_MEMBER_ID,
+            body="허리 불편 감지",
+            source="chat_insight",
+            insight_id="chat-real-message:discomfort",
+            insight_kind="discomfort",
+        ),
+    ])
     db_session.commit()
 
     seed_member_health_data()
@@ -200,4 +218,4 @@ def test_reseeding_drops_the_memo_left_at_an_old_message_id(client, db_session):
             TrainerClientMemo.source == "chat_insight",
         )
     ).all()
-    assert ids == [f"seed-memo-{_MEMBER_ID}-18"]
+    assert ids == ["memo-real-chat"]
