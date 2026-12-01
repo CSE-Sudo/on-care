@@ -245,6 +245,11 @@ class Settings(BaseSettings):
     # 식단 사진 인식 HTTP 타임아웃(초, #2912). 사진 분석은 글 응답보다 오래 걸려
     # gemini_timeout_seconds 와 따로 둔다. Gemini·LiteLLM 비전 인식기가 함께 쓴다.
     recognizer_timeout_seconds: float = 60.0
+    # 식단 사진 인식의 Gemini 사고 예산(토큰). 사고가 응답 시간을 지배한다 — 같은 사진에서
+    # 기본(사고 켬) 7~13초가 0 이면 4~6초로 줄고 인식 결과는 같았다. 0 이 사고 끄기다.
+    # 모델이 그 값을 거부하면(400) 사고 설정 없이 한 번 다시 부른다. 음수면 보내지 않는다
+    # (모델 기본 사고).
+    recognizer_thinking_budget: int = 0
     coach_llm: str = "gemini"         # openai | gemini | litellm
     openai_api_key: str = Field("", repr=False)
     openai_chat_model: str = "gpt-4o"

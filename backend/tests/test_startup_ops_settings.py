@@ -29,6 +29,16 @@ def test_recognizer_timeout_reads_the_environment(monkeypatch):
     assert Settings(_env_file=None).recognizer_timeout_seconds == 25.0
 
 
+def test_recognizer_thinking_budget_default_is_off(monkeypatch):
+    monkeypatch.delenv("RECOGNIZER_THINKING_BUDGET", raising=False)
+    assert Settings(_env_file=None).recognizer_thinking_budget == 0
+
+
+def test_recognizer_thinking_budget_reads_the_environment(monkeypatch):
+    monkeypatch.setenv("RECOGNIZER_THINKING_BUDGET", "-1")
+    assert Settings(_env_file=None).recognizer_thinking_budget == -1
+
+
 # --- 인식기 --------------------------------------------------------------------
 
 
