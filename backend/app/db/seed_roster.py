@@ -206,7 +206,7 @@ _ROSTER_CHAT: dict[str, list[tuple[str, str, float]]] = {
         ("trainer", "좋아요. 나트륨도 다시 내려오고 있어서 지금 흐름 그대로 가면 돼요 👍", 48),
     ],
     "user-woojin": [
-        ("client", "이번 주 개인운동 7일 다 채웠어요 🙌", 6),
+        ("client", "이번 주 개인운동 7일 다 채웠어요!", 6),
         ("trainer", "기록 다 봤어요. 다음 주 루틴은 미리 보내 뒀으니 앱에서 확인해 보세요", 5.5),
     ],
     "user-kangseoyeon": [
