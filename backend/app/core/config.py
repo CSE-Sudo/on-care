@@ -250,6 +250,11 @@ class Settings(BaseSettings):
     # 모델이 그 값을 거부하면(400) 사고 설정 없이 한 번 다시 부른다. 음수면 보내지 않는다
     # (모델 기본 사고).
     recognizer_thinking_budget: int = 0
+    # 식단 사진 인식 응답이 이 시간(초) 안에 오지 않으면 같은 요청을 한 번 더 보내고 먼저
+    # 온 답을 쓴다. 대부분 4~7초에 끝나지만 가끔 서버 쪽 사정으로 18~20초가 걸려서,
+    # 그 꼬리를 자른다. 늦은 경우에만 모델 호출이 한 번 늘고(하루 상한에도 센다),
+    # 상한에 걸리면 다시 보내지 않고 첫 요청을 기다린다. 0 이하면 끈다.
+    recognizer_hedge_after_seconds: float = 7.0
     coach_llm: str = "gemini"         # openai | gemini | litellm
     openai_api_key: str = Field("", repr=False)
     openai_chat_model: str = "gpt-4o"
