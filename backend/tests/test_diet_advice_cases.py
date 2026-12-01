@@ -39,7 +39,9 @@ def test_cases_fit_the_card(case):
     analysis = copy.Line(key=expected["analysis"]["key"], params=expected["analysis"]["params"])
     action = expected["action"]
     action_line = copy.Line(key=action["key"], params=action["params"]) if action else None
-    assert len(copy.message(analysis, action_line)) <= 45
+    # `오늘` 은 원인 끼니·추천 이유를 한 문장씩 더 붙인다(#3561).
+    limit = 100 if case["period"] == "today" else 45
+    assert len(copy.message(analysis, action_line)) <= limit
 
 
 def test_shared_cases_are_korean_only():

@@ -7792,17 +7792,21 @@ abstract class AppLocalizations {
   /// **'오늘 식단 기록이 아직 없어요.'**
   String get dietAdviceTodayEmpty;
 
-  /// Diet tab AI advice sentence `today_missing_meal` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
-  ///
-  /// In ko, this message translates to:
-  /// **'적지 않은 끼니가 있나요?'**
-  String get dietAdviceTodayMissingMeal;
-
   /// Diet tab AI advice sentence `today_sodium_over` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
   ///
   /// In ko, this message translates to:
   /// **'나트륨 **{sodiumMg}mg**, 목표 초과예요.'**
   String dietAdviceTodaySodiumOver(int sodiumMg);
+
+  /// Diet tab AI advice sentence `today_sodium_over_slot` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
+  ///
+  /// In ko, this message translates to:
+  /// **'나트륨 **{sodiumMg}mg**, 목표 초과예요. {slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}} 나트륨이 **{slotSodiumMg}mg**으로 가장 많았어요.'**
+  String dietAdviceTodaySodiumOverSlot(
+    int sodiumMg,
+    String slot,
+    int slotSodiumMg,
+  );
 
   /// Diet tab AI advice sentence `today_calorie_over` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
   ///
@@ -7810,11 +7814,27 @@ abstract class AppLocalizations {
   /// **'오늘 **{kcal}kcal**, 목표 초과예요.'**
   String dietAdviceTodayCalorieOver(int kcal);
 
+  /// Diet tab AI advice sentence `today_calorie_over_slot` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 **{kcal}kcal**, 목표 초과예요. {slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}}이 **{slotKcal}kcal**로 가장 많았어요.'**
+  String dietAdviceTodayCalorieOverSlot(int kcal, String slot, int slotKcal);
+
   /// Diet tab AI advice sentence `today_protein_left` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
   ///
   /// In ko, this message translates to:
   /// **'단백질 **{proteinG}g** 더 필요해요.'**
   String dietAdviceTodayProteinLeft(int proteinG);
+
+  /// Diet tab AI advice sentence `today_protein_left_slot` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
+  ///
+  /// In ko, this message translates to:
+  /// **'단백질 **{proteinG}g** 더 필요해요. {slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}} 단백질이 **{slotProteinG}g**으로 가장 적었어요.'**
+  String dietAdviceTodayProteinLeftSlot(
+    int proteinG,
+    String slot,
+    int slotProteinG,
+  );
 
   /// Diet tab AI advice sentence `today_balanced` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
   ///
@@ -7828,23 +7848,41 @@ abstract class AppLocalizations {
   /// **'{slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}}은 **{menu}** 어때요?'**
   String dietAdviceNextMeal(String slot, String menu);
 
+  /// Diet tab AI advice sentence `next_meal_why` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
+  ///
+  /// In ko, this message translates to:
+  /// **'{slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}}은 **{menu}** 어때요? {reason, select, protein_high{부족한 단백질을 채울 수 있어요.} sodium_low{나트륨이 적어 부담이 덜해요.} calorie_low{열량이 낮아 부담이 덜해요.} calorie_high{모자란 열량을 채울 수 있어요.} sugar_low{당류가 적어 부담이 덜해요.} fiber_high{식이섬유를 채울 수 있어요.} other{}}'**
+  String dietAdviceNextMealWhy(String slot, String menu, String reason);
+
+  /// Diet tab AI advice sentence `next_meal_late` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
+  ///
+  /// In ko, this message translates to:
+  /// **'{slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}}이 아직이면 **{menu}** 어때요?'**
+  String dietAdviceNextMealLate(String slot, String menu);
+
+  /// Diet tab AI advice sentence `next_meal_late_why` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
+  ///
+  /// In ko, this message translates to:
+  /// **'{slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}}이 아직이면 **{menu}** 어때요? {reason, select, protein_high{부족한 단백질을 채울 수 있어요.} sodium_low{나트륨이 적어 부담이 덜해요.} calorie_low{열량이 낮아 부담이 덜해요.} calorie_high{모자란 열량을 채울 수 있어요.} sugar_low{당류가 적어 부담이 덜해요.} fiber_high{식이섬유를 채울 수 있어요.} other{}}'**
+  String dietAdviceNextMealLateWhy(String slot, String menu, String reason);
+
   /// Diet tab AI advice sentence `next_snack` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
   ///
   /// In ko, this message translates to:
   /// **'간식으로 **{menu}** 어때요?'**
   String dietAdviceNextSnack(String menu);
 
+  /// Diet tab AI advice sentence `next_snack_why` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
+  ///
+  /// In ko, this message translates to:
+  /// **'간식으로 **{menu}** 어때요? {reason, select, protein_high{부족한 단백질을 채울 수 있어요.} sodium_low{나트륨이 적어 부담이 덜해요.} calorie_low{열량이 낮아 부담이 덜해요.} calorie_high{모자란 열량을 채울 수 있어요.} sugar_low{당류가 적어 부담이 덜해요.} fiber_high{식이섬유를 채울 수 있어요.} other{}}'**
+  String dietAdviceNextSnackWhy(String menu, String reason);
+
   /// Diet tab AI advice sentence `today_done` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
   ///
   /// In ko, this message translates to:
   /// **'오늘 식단을 잘 마무리했어요!'**
   String get dietAdviceTodayDone;
-
-  /// Diet tab AI advice sentence `today_log_first` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
-  ///
-  /// In ko, this message translates to:
-  /// **'기록하면 다음 메뉴를 골라 드릴게요.'**
-  String get dietAdviceTodayLogFirst;
 
   /// Diet tab AI advice sentence `week_empty` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.
   ///

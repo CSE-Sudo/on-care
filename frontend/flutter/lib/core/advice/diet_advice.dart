@@ -125,15 +125,46 @@ String? dietAdviceKeyText(
   Map<String, Object> p,
 ) => switch (key) {
   'today_empty' => l.dietAdviceTodayEmpty,
-  'today_missing_meal' => l.dietAdviceTodayMissingMeal,
   'today_sodium_over' => l.dietAdviceTodaySodiumOver(_int(p['sodium_mg'])),
   'today_calorie_over' => l.dietAdviceTodayCalorieOver(_int(p['kcal'])),
   'today_protein_left' => l.dietAdviceTodayProteinLeft(_int(p['protein_g'])),
   'today_balanced' => l.dietAdviceTodayBalanced(_int(p['kcal'])),
+  'today_sodium_over_slot' => l.dietAdviceTodaySodiumOverSlot(
+    _int(p['sodium_mg']),
+    _str(p['slot']),
+    _int(p['slot_sodium_mg']),
+  ),
+  'today_calorie_over_slot' => l.dietAdviceTodayCalorieOverSlot(
+    _int(p['kcal']),
+    _str(p['slot']),
+    _int(p['slot_kcal']),
+  ),
+  'today_protein_left_slot' => l.dietAdviceTodayProteinLeftSlot(
+    _int(p['protein_g']),
+    _str(p['slot']),
+    _int(p['slot_protein_g']),
+  ),
   'next_meal' => l.dietAdviceNextMeal(_str(p['slot']), _str(p['menu'])),
+  'next_meal_why' => l.dietAdviceNextMealWhy(
+    _str(p['slot']),
+    _str(p['menu']),
+    _str(p['reason']),
+  ),
+  'next_meal_late' => l.dietAdviceNextMealLate(
+    _str(p['slot']),
+    _str(p['menu']),
+  ),
+  'next_meal_late_why' => l.dietAdviceNextMealLateWhy(
+    _str(p['slot']),
+    _str(p['menu']),
+    _str(p['reason']),
+  ),
   'next_snack' => l.dietAdviceNextSnack(_str(p['menu'])),
+  'next_snack_why' => l.dietAdviceNextSnackWhy(
+    _str(p['menu']),
+    _str(p['reason']),
+  ),
   'today_done' => l.dietAdviceTodayDone,
-  'today_log_first' => l.dietAdviceTodayLogFirst,
   'week_empty' => l.dietAdviceWeekEmpty,
   'week_skip_breakfast' => l.dietAdviceWeekSkipBreakfast(
     _str(p['scope']),

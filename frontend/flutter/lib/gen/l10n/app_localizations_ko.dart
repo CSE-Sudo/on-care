@@ -4561,15 +4561,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dietAdviceTodayEmpty => '오늘 식단 기록이 아직 없어요.';
 
   @override
-  String get dietAdviceTodayMissingMeal => '적지 않은 끼니가 있나요?';
-
-  @override
   String dietAdviceTodaySodiumOver(int sodiumMg) {
     final intl.NumberFormat sodiumMgNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String sodiumMgString = sodiumMgNumberFormat.format(sodiumMg);
 
     return '나트륨 **${sodiumMgString}mg**, 목표 초과예요.';
+  }
+
+  @override
+  String dietAdviceTodaySodiumOverSlot(
+    int sodiumMg,
+    String slot,
+    int slotSodiumMg,
+  ) {
+    final intl.NumberFormat sodiumMgNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String sodiumMgString = sodiumMgNumberFormat.format(sodiumMg);
+    final intl.NumberFormat slotSodiumMgNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String slotSodiumMgString = slotSodiumMgNumberFormat.format(
+      slotSodiumMg,
+    );
+
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'breakfast': '아침',
+      'lunch': '점심',
+      'dinner': '저녁',
+      'other': '끼니',
+    });
+    return '나트륨 **${sodiumMgString}mg**, 목표 초과예요. $_temp0 나트륨이 **${slotSodiumMgString}mg**으로 가장 많았어요.';
   }
 
   @override
@@ -4583,8 +4604,42 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String dietAdviceTodayCalorieOverSlot(int kcal, String slot, int slotKcal) {
+    final intl.NumberFormat kcalNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kcalString = kcalNumberFormat.format(kcal);
+    final intl.NumberFormat slotKcalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String slotKcalString = slotKcalNumberFormat.format(slotKcal);
+
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'breakfast': '아침',
+      'lunch': '점심',
+      'dinner': '저녁',
+      'other': '끼니',
+    });
+    return '오늘 **${kcalString}kcal**, 목표 초과예요. $_temp0이 **${slotKcalString}kcal**로 가장 많았어요.';
+  }
+
+  @override
   String dietAdviceTodayProteinLeft(int proteinG) {
     return '단백질 **${proteinG}g** 더 필요해요.';
+  }
+
+  @override
+  String dietAdviceTodayProteinLeftSlot(
+    int proteinG,
+    String slot,
+    int slotProteinG,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'breakfast': '아침',
+      'lunch': '점심',
+      'dinner': '저녁',
+      'other': '끼니',
+    });
+    return '단백질 **${proteinG}g** 더 필요해요. $_temp0 단백질이 **${slotProteinG}g**으로 가장 적었어요.';
   }
 
   @override
@@ -4609,15 +4664,77 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String dietAdviceNextMealWhy(String slot, String menu, String reason) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'breakfast': '아침',
+      'lunch': '점심',
+      'dinner': '저녁',
+      'other': '끼니',
+    });
+    String _temp1 = intl.Intl.selectLogic(reason, {
+      'protein_high': '부족한 단백질을 채울 수 있어요.',
+      'sodium_low': '나트륨이 적어 부담이 덜해요.',
+      'calorie_low': '열량이 낮아 부담이 덜해요.',
+      'calorie_high': '모자란 열량을 채울 수 있어요.',
+      'sugar_low': '당류가 적어 부담이 덜해요.',
+      'fiber_high': '식이섬유를 채울 수 있어요.',
+      'other': '',
+    });
+    return '$_temp0은 **$menu** 어때요? $_temp1';
+  }
+
+  @override
+  String dietAdviceNextMealLate(String slot, String menu) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'breakfast': '아침',
+      'lunch': '점심',
+      'dinner': '저녁',
+      'other': '끼니',
+    });
+    return '$_temp0이 아직이면 **$menu** 어때요?';
+  }
+
+  @override
+  String dietAdviceNextMealLateWhy(String slot, String menu, String reason) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'breakfast': '아침',
+      'lunch': '점심',
+      'dinner': '저녁',
+      'other': '끼니',
+    });
+    String _temp1 = intl.Intl.selectLogic(reason, {
+      'protein_high': '부족한 단백질을 채울 수 있어요.',
+      'sodium_low': '나트륨이 적어 부담이 덜해요.',
+      'calorie_low': '열량이 낮아 부담이 덜해요.',
+      'calorie_high': '모자란 열량을 채울 수 있어요.',
+      'sugar_low': '당류가 적어 부담이 덜해요.',
+      'fiber_high': '식이섬유를 채울 수 있어요.',
+      'other': '',
+    });
+    return '$_temp0이 아직이면 **$menu** 어때요? $_temp1';
+  }
+
+  @override
   String dietAdviceNextSnack(String menu) {
     return '간식으로 **$menu** 어때요?';
   }
 
   @override
-  String get dietAdviceTodayDone => '오늘 식단을 잘 마무리했어요!';
+  String dietAdviceNextSnackWhy(String menu, String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'protein_high': '부족한 단백질을 채울 수 있어요.',
+      'sodium_low': '나트륨이 적어 부담이 덜해요.',
+      'calorie_low': '열량이 낮아 부담이 덜해요.',
+      'calorie_high': '모자란 열량을 채울 수 있어요.',
+      'sugar_low': '당류가 적어 부담이 덜해요.',
+      'fiber_high': '식이섬유를 채울 수 있어요.',
+      'other': '',
+    });
+    return '간식으로 **$menu** 어때요? $_temp0';
+  }
 
   @override
-  String get dietAdviceTodayLogFirst => '기록하면 다음 메뉴를 골라 드릴게요.';
+  String get dietAdviceTodayDone => '오늘 식단을 잘 마무리했어요!';
 
   @override
   String get dietAdviceWeekEmpty => '이번 주 식단 기록이 아직 없어요.';

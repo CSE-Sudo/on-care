@@ -79,7 +79,7 @@ def run_today(case: dict) -> dict:
         menus = [m for m in plan if m.slot == decision.slot]
         recent = {diet_menu_plan.norm_name(n) for n in case.get("recent", [])}
         menu = today_svc.pick_menu(menus, decision.needs, recent, decision.satisfied)
-        action = today_svc.menu_line(decision.slot, menu) if menu else None
+        action = today_svc.menu_line(decision, menu) if menu else None
     return {"analysis": line_json(decision.analysis), "action": line_json(action)}
 
 
@@ -142,6 +142,23 @@ def cases() -> list[dict]:
     add("today_protein_met_other_tag", "today", "2026-09-24T13:00",
         [entry(THU, "breakfast", protein=45), entry(THU, "lunch", protein=45)])
     add("today_recent_pushed_back", "today", "2026-09-24T08:00", [], recent=[DEMO_PLAN[0]["name"]])
+    # 원인 끼니·늦은 저녁·추천 이유 (#3561)
+    add("today_sodium_over_slot", "today", "2026-09-24T13:00",
+        [entry(THU, "breakfast", sodium=600), entry(THU, "lunch", "짬뽕", sodium=1800)])
+    add("today_calorie_over_slot", "today", "2026-09-24T19:30",
+        [entry(THU, "breakfast", kcal=400, protein=30), entry(THU, "lunch", kcal=700, protein=30),
+         entry(THU, "dinner", kcal=1300, protein=30)])
+    add("today_protein_left_slot", "today", "2026-09-24T14:00",
+        [entry(THU, "breakfast", protein=30), entry(THU, "lunch", protein=12)])
+    add("today_protein_left_close_slots", "today", "2026-09-24T14:00",
+        [entry(THU, "breakfast", protein=20), entry(THU, "lunch", protein=16)])
+    add("today_protein_left_one_meal", "today", "2026-09-24T13:00", [entry(THU, "lunch", protein=12)])
+    add("today_late_dinner", "today", "2026-09-24T21:30",
+        [entry(THU, "breakfast", kcal=400, protein=25), entry(THU, "lunch", kcal=650, protein=19)])
+    add("today_late_dinner_no_reason", "today", "2026-09-24T22:00",
+        [entry(THU, "breakfast", kcal=500, protein=45), entry(THU, "lunch", kcal=500, protein=45)])
+    add("today_snack_reason", "today", "2026-09-24T21:30",
+        [entry(THU, m, kcal=500, protein=20) for m in ("breakfast", "lunch", "dinner")])
     add("today_personal_targets", "today", "2026-09-24T13:00",
         [entry(THU, "breakfast", sodium=700), entry(THU, "lunch", sodium=700)],
         targets={"calories": 1800, "protein_g": 60, "sodium_mg": 1300, "sugar_g": 40})
@@ -209,7 +226,11 @@ def renderings() -> list[dict]:
         "today_calorie_over": {"kcal": 2350},
         "today_protein_left": {"protein_g": 32},
         "today_balanced": {"kcal": 1850},
+        "today_sodium_over_slot": {"sodium_mg": 2400, "slot": "lunch", "slot_sodium_mg": 1800},
+        "today_calorie_over_slot": {"kcal": 2400, "slot": "dinner", "slot_kcal": 1300},
+        "today_protein_left_slot": {"protein_g": 46, "slot": "lunch", "slot_protein_g": 12},
         "next_meal": {"slot": "dinner", "menu": "구운 고등어 정식", "keyword": "고단백"},
+        "next_meal_late": {"slot": "dinner", "menu": "구운 고등어 정식", "keyword": "고단백"},
         "next_snack": {"menu": "그릭요거트", "keyword": "고단백"},
         "all_few_records": {"days": 5},
         "all_slot_sodium": {"slot": "lunch", "days": 6},
@@ -230,9 +251,19 @@ def renderings() -> list[dict]:
         "week_focus_protein": {"days": 5},
         "week_good": {"days": 6},
     }
+    #: 추천 이유가 붙는 문장은 이유마다 한 벌 — 앱 ARB 의 select 가 빠짐없는지 본다.
+    why_keys = {
+        "next_meal_why": {"slot": "lunch", "menu": "연어 스테이크", "keyword": "고단백"},
+        "next_meal_late_why": {"slot": "dinner", "menu": "닭가슴살 샐러드", "keyword": "고단백"},
+        "next_snack_why": {"menu": "그릭요거트", "keyword": "고단백"},
+    }
     rows = []
     for key in copy.KEYS:
-        if key in week_keys:
+        if key in why_keys:
+            for reason in copy.REASON_KO:
+                params = {**why_keys[key], "reason": reason}
+                rows.append({"key": key, "params": params, "text": copy.line(key, **params).text})
+        elif key in week_keys:
             for scope in ("this", "last"):
                 params = {"scope": scope, **week_keys[key]}
                 rows.append({"key": key, "params": params, "text": copy.line(key, **params).text})
