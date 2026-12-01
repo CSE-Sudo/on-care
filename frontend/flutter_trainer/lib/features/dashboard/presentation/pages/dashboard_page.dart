@@ -72,6 +72,7 @@ class DashboardPage extends ConsumerWidget {
                     activityFeedback:
                         activityFeedback.valueOrNull ??
                         const <ActivityFeedbackItem>[],
+                    hasClients: summary.activeClients > 0,
                     // 입력이 준비되지 않았으면 "담당 회원 없음" 대신 상태를
                     // 말한다(#2891).
                     statusMessage: activityFeedback.hasValue

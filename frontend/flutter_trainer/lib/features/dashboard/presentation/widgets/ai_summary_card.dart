@@ -22,11 +22,16 @@ class AiSummaryCard extends StatelessWidget {
   const AiSummaryCard({
     super.key,
     required this.activityFeedback,
+    this.hasClients = true,
     this.statusMessage,
   });
 
   /// 이행률·이탈 위험·식단 피드백 미완료 등 트레이너 활동 피드백 bullets.
   final List<ActivityFeedbackItem> activityFeedback;
+
+  /// 활성 담당 회원이 한 명이라도 있나. 짚을 항목이 없을 때 어느 문장을 쓸지
+  /// 가른다 — 회원이 있는데 "아직 담당 회원이 없어요" 라고 말하면 틀린 말이다.
+  final bool hasClients;
 
   /// 피드백을 아직 계산할 수 없을 때(입력 조회 중·실패) 목록 대신 보일 한
   /// 줄. (#2891)
@@ -48,7 +53,11 @@ class AiSummaryCard extends StatelessWidget {
       placement: AppBannerPlacement.card,
       icon: AppIcons.activityFeedback,
       title: l.dashAiSummaryTitle,
-      message: statusMessage ?? (active.isEmpty ? l.dashAiNoClients : null),
+      message:
+          statusMessage ??
+          (active.isEmpty
+              ? (hasClients ? l.dashAiAllClear : l.dashAiNoClients)
+              : null),
       child: active.isEmpty
           ? null
           : Column(
