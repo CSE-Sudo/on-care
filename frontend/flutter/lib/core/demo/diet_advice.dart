@@ -208,7 +208,39 @@ typedef _TodayDecision = ({
   List<String> needs,
   Set<String> satisfied,
   _Line? action,
+  bool late,
 });
+
+/// 원인 끼니는 다른 끼니와 하루 목표의 이 비율 이상 차이 날 때만 짚는다(#3561).
+const double _causeGapRatio = 0.1;
+
+/// 가장 많은(또는 적은) 주 끼니. 두 끼니 이상이고 다음 끼니와 차이가 뚜렷할
+/// 때만 — 서버 `cause_slot` 과 같다.
+String? _causeSlot(Map<String, int> values, num target, {bool lowest = false}) {
+  if (values.length < 2) return null;
+  // 같은 값이면 끼니 순서(아침→저녁)가 앞선 쪽 — 파이썬 sorted 의 안정 정렬과 같다.
+  String? pick(Iterable<String> from) {
+    String? best;
+    for (final String s in from) {
+      if (best == null ||
+          (lowest ? values[s]! < values[best]! : values[s]! > values[best]!)) {
+        best = s;
+      }
+    }
+    return best;
+  }
+
+  final List<String> order = <String>[
+    for (final String s in _mainSlots)
+      if (values.containsKey(s)) s,
+  ];
+  final String first = pick(order)!;
+  final String second = pick(order.where((String s) => s != first))!;
+  if ((values[first]! - values[second]!).abs() < target * _causeGapRatio) {
+    return null;
+  }
+  return first;
+}
 
 _TodayDecision _decideToday(
   List<DemoDietEntry> entries,
@@ -235,36 +267,54 @@ _TodayDecision _decideToday(
   };
   final num gap = t.proteinG - protein;
 
-  final bool missing = _mainSlots.any(
-    (String s) => !slots.contains(s) && minutes >= _deadlines[s]!,
-  );
+  // 주 끼니별 합계(반올림) — 원인 끼니를 고를 때 쓴다. 간식은 넣지 않는다.
+  Map<String, int> perSlot(num Function(DemoDietEntry) of) => <String, int>{
+    for (final String s in _mainSlots)
+      if (slots.contains(s))
+        s: pyRound(
+          entries
+              .where((DemoDietEntry e) => e.mealType == s)
+              .fold<num>(0, (num a, DemoDietEntry e) => a + of(e)),
+        ),
+  };
+
   final _Line analysis;
   if (!has) {
     analysis = _line('today_empty');
-  } else if (missing) {
-    analysis = _line('today_missing_meal');
   } else if (sodium > t.sodiumMg) {
-    analysis = _line('today_sodium_over', <String, Object>{
-      'sodium_mg': sodium,
-    });
+    final Map<String, int> v = perSlot((DemoDietEntry e) => e.sodiumMg);
+    final String? slot = _causeSlot(v, t.sodiumMg);
+    analysis = slot == null
+        ? _line('today_sodium_over', <String, Object>{'sodium_mg': sodium})
+        : _line('today_sodium_over_slot', <String, Object>{
+            'sodium_mg': sodium,
+            'slot': slot,
+            'slot_sodium_mg': v[slot]!,
+          });
   } else if (kcal > t.calories * 1.1) {
-    analysis = _line('today_calorie_over', <String, Object>{'kcal': kcal});
+    final Map<String, int> v = perSlot((DemoDietEntry e) => e.kcal);
+    final String? slot = _causeSlot(v, t.calories);
+    analysis = slot == null
+        ? _line('today_calorie_over', <String, Object>{'kcal': kcal})
+        : _line('today_calorie_over_slot', <String, Object>{
+            'kcal': kcal,
+            'slot': slot,
+            'slot_kcal': v[slot]!,
+          });
   } else if (pyRound(gap) >= kCoachProteinGapG) {
-    analysis = _line('today_protein_left', <String, Object>{
-      'protein_g': pyRound(gap),
-    });
+    final Map<String, int> v = perSlot((DemoDietEntry e) => e.proteinG);
+    final String? slot = _causeSlot(v, t.proteinG, lowest: true);
+    analysis = slot == null
+        ? _line('today_protein_left', <String, Object>{
+            'protein_g': pyRound(gap),
+          })
+        : _line('today_protein_left_slot', <String, Object>{
+            'protein_g': pyRound(gap),
+            'slot': slot,
+            'slot_protein_g': v[slot]!,
+          });
   } else {
     analysis = _line('today_balanced', <String, Object>{'kcal': kcal});
-  }
-
-  if (analysis.key == 'today_missing_meal') {
-    return (
-      analysis: analysis,
-      slot: null,
-      needs: const <String>[],
-      satisfied: const <String>{},
-      action: _line('today_log_first'),
-    );
   }
 
   final List<int> logged = <int>[
@@ -280,6 +330,13 @@ _TodayDecision _decideToday(
       slot = _mainSlots[i];
       break;
     }
+  }
+
+  // 저녁 시각이 지났는데 저녁이 없다 — "저녁이 아직이면" 으로 권한다(#3561).
+  bool late = false;
+  if (slot == null && has && !slots.contains(_dinner)) {
+    slot = _dinner;
+    late = true;
   }
 
   List<String> needs = <String>[];
@@ -304,6 +361,7 @@ _TodayDecision _decideToday(
       needs: const <String>[],
       satisfied: const <String>{},
       action: has ? _line('today_done') : null,
+      late: false,
     );
   }
   return (
@@ -312,7 +370,23 @@ _TodayDecision _decideToday(
     needs: needs,
     satisfied: <String>{if (has && gap < kCoachProteinGapG) _proteinHigh},
     action: null,
+    late: late,
   );
+}
+
+/// 다음 식사 문장. 고른 메뉴의 태그가 오늘 필요한 것이면 이유를 붙인다 —
+/// 서버 `menu_line` 과 같다(#3561).
+_Line _menuLine(_TodayDecision d, DemoPlanMenu menu) {
+  final bool why = d.needs.contains(menu.tag);
+  final String suffix = why ? '_why' : '';
+  final Map<String, Object> params = <String, Object>{
+    if (d.slot != _snack) 'slot': d.slot!,
+    'menu': menu.name,
+    'keyword': menu.keyword,
+    if (why) 'reason': menu.tag,
+  };
+  if (d.slot == _snack) return _line('next_snack$suffix', params);
+  return _line('${d.late ? 'next_meal_late' : 'next_meal'}$suffix', params);
 }
 
 DemoPlanMenu? _pickMenu(
@@ -728,16 +802,7 @@ Map<String, Object?> demoDietAdvice({
         d.satisfied,
       );
       if (menu != null) {
-        action = d.slot == _snack
-            ? _line('next_snack', <String, Object>{
-                'menu': menu.name,
-                'keyword': menu.keyword,
-              })
-            : _line('next_meal', <String, Object>{
-                'slot': d.slot!,
-                'menu': menu.name,
-                'keyword': menu.keyword,
-              });
+        action = _menuLine(d, menu);
         source = 'plan';
       }
     }

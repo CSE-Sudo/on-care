@@ -3822,15 +3822,28 @@
   "@dietAdviceTodayEmpty": {
     "description": "Diet tab AI advice sentence `today_empty` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text."
   },
-  "dietAdviceTodayMissingMeal": "적지 않은 끼니가 있나요?",
-  "@dietAdviceTodayMissingMeal": {
-    "description": "Diet tab AI advice sentence `today_missing_meal` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text."
-  },
   "dietAdviceTodaySodiumOver": "나트륨 **{sodiumMg}mg**, 목표 초과예요.",
   "@dietAdviceTodaySodiumOver": {
     "description": "Diet tab AI advice sentence `today_sodium_over` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
     "placeholders": {
       "sodiumMg": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "dietAdviceTodaySodiumOverSlot": "나트륨 **{sodiumMg}mg**, 목표 초과예요. {slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}} 나트륨이 **{slotSodiumMg}mg**으로 가장 많았어요.",
+  "@dietAdviceTodaySodiumOverSlot": {
+    "description": "Diet tab AI advice sentence `today_sodium_over_slot` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
+    "placeholders": {
+      "sodiumMg": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "slot": {
+        "type": "String"
+      },
+      "slotSodiumMg": {
         "type": "int",
         "format": "decimalPattern"
       }
@@ -3846,11 +3859,43 @@
       }
     }
   },
+  "dietAdviceTodayCalorieOverSlot": "오늘 **{kcal}kcal**, 목표 초과예요. {slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}}이 **{slotKcal}kcal**로 가장 많았어요.",
+  "@dietAdviceTodayCalorieOverSlot": {
+    "description": "Diet tab AI advice sentence `today_calorie_over_slot` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
+    "placeholders": {
+      "kcal": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "slot": {
+        "type": "String"
+      },
+      "slotKcal": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "dietAdviceTodayProteinLeft": "단백질 **{proteinG}g** 더 필요해요.",
   "@dietAdviceTodayProteinLeft": {
     "description": "Diet tab AI advice sentence `today_protein_left` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
     "placeholders": {
       "proteinG": {
+        "type": "int"
+      }
+    }
+  },
+  "dietAdviceTodayProteinLeftSlot": "단백질 **{proteinG}g** 더 필요해요. {slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}} 단백질이 **{slotProteinG}g**으로 가장 적었어요.",
+  "@dietAdviceTodayProteinLeftSlot": {
+    "description": "Diet tab AI advice sentence `today_protein_left_slot` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
+    "placeholders": {
+      "proteinG": {
+        "type": "int"
+      },
+      "slot": {
+        "type": "String"
+      },
+      "slotProteinG": {
         "type": "int"
       }
     }
@@ -3877,6 +3922,48 @@
       }
     }
   },
+  "dietAdviceNextMealWhy": "{slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}}은 **{menu}** 어때요? {reason, select, protein_high{부족한 단백질을 채울 수 있어요.} sodium_low{나트륨이 적어 부담이 덜해요.} calorie_low{열량이 낮아 부담이 덜해요.} calorie_high{모자란 열량을 채울 수 있어요.} sugar_low{당류가 적어 부담이 덜해요.} fiber_high{식이섬유를 채울 수 있어요.} other{}}",
+  "@dietAdviceNextMealWhy": {
+    "description": "Diet tab AI advice sentence `next_meal_why` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "menu": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dietAdviceNextMealLate": "{slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}}이 아직이면 **{menu}** 어때요?",
+  "@dietAdviceNextMealLate": {
+    "description": "Diet tab AI advice sentence `next_meal_late` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "menu": {
+        "type": "String"
+      }
+    }
+  },
+  "dietAdviceNextMealLateWhy": "{slot, select, breakfast{아침} lunch{점심} dinner{저녁} other{끼니}}이 아직이면 **{menu}** 어때요? {reason, select, protein_high{부족한 단백질을 채울 수 있어요.} sodium_low{나트륨이 적어 부담이 덜해요.} calorie_low{열량이 낮아 부담이 덜해요.} calorie_high{모자란 열량을 채울 수 있어요.} sugar_low{당류가 적어 부담이 덜해요.} fiber_high{식이섬유를 채울 수 있어요.} other{}}",
+  "@dietAdviceNextMealLateWhy": {
+    "description": "Diet tab AI advice sentence `next_meal_late_why` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "menu": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "dietAdviceNextSnack": "간식으로 **{menu}** 어때요?",
   "@dietAdviceNextSnack": {
     "description": "Diet tab AI advice sentence `next_snack` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
@@ -3886,13 +3973,21 @@
       }
     }
   },
+  "dietAdviceNextSnackWhy": "간식으로 **{menu}** 어때요? {reason, select, protein_high{부족한 단백질을 채울 수 있어요.} sodium_low{나트륨이 적어 부담이 덜해요.} calorie_low{열량이 낮아 부담이 덜해요.} calorie_high{모자란 열량을 채울 수 있어요.} sugar_low{당류가 적어 부담이 덜해요.} fiber_high{식이섬유를 채울 수 있어요.} other{}}",
+  "@dietAdviceNextSnackWhy": {
+    "description": "Diet tab AI advice sentence `next_snack_why` (#3561). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text.",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "dietAdviceTodayDone": "오늘 식단을 잘 마무리했어요!",
   "@dietAdviceTodayDone": {
     "description": "Diet tab AI advice sentence `today_done` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text."
-  },
-  "dietAdviceTodayLogFirst": "기록하면 다음 메뉴를 골라 드릴게요.",
-  "@dietAdviceTodayLogFirst": {
-    "description": "Diet tab AI advice sentence `today_log_first` (#2255). The server sends this key and its params; the Korean copy must match backend diet_advice_copy._KO. Text inside ** marks emphasis; the card strips the marks and shows plain text."
   },
   "dietAdviceWeekEmpty": "이번 주 식단 기록이 아직 없어요.",
   "@dietAdviceWeekEmpty": {

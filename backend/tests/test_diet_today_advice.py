@@ -1,11 +1,14 @@
 """식단 `오늘` AI 맞춤 조언 — 규칙 한 줄 + 다음 식사 메뉴. (#2251)
 
 보는 것:
-1. 규칙 한 줄이 목표와 견준 수치를 말하고, 앞선 끼니가 비면 "적지 않은 끼니" 를 묻는다.
+1. 규칙 한 줄이 목표와 견준 수치를 말하고, 끼니 차이가 뚜렷하면 원인 끼니를 짚는다.
+   빈 끼니가 있어도 기록을 묻지 않고 피드백을 준다(#3561).
 2. 다음 식사는 시각과 이미 적은 끼니로 정하고, 저녁 뒤 부족분이 남으면 간식이다.
+   저녁 시각이 지나도 저녁이 비어 있으면 "저녁이 아직이면" 으로 권한다.
 3. 오늘 가장 급한 태그의 메뉴를 고르고, 그 이유가 충족되면 다른 메뉴로 바뀐다.
+   고른 이유가 오늘 필요한 것이면 이유 한 문장을 붙인다.
 4. 최근 3일 안에 추천한 메뉴는 뒤로 미룬다.
-5. 두 문장을 합쳐 45자 안팎이다.
+5. 원인·이유를 붙여도 100자 안이다.
 """
 from __future__ import annotations
 
@@ -27,38 +30,88 @@ from app.services.diet_menu_plan import PlanMenu
 TARGETS = inputs.DietTargets(calories=2000, protein_g=90, sodium_mg=2000, sugar_g=50)
 
 
-def _totals(kcal=0, protein=0.0, sodium=0, sugar=0.0, slots=()):
+def _totals(kcal=0, protein=0.0, sodium=0, sugar=0.0, slots=(), per_slot=None):
     return svc.TodayTotals(
         kcal=kcal, protein_g=protein, sodium_mg=sodium, sugar_g=sugar,
-        slots=frozenset(slots), has_entries=bool(slots),
+        slots=frozenset(slots), has_entries=bool(slots), per_slot=per_slot or {},
     )
+
+
+def _entry(meal, kcal=500, protein=20.0, sodium=500, sugar=5.0):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(meal_type=meal, total_calories=kcal, protein_g=protein,
+                           sodium_mg=sodium, sugar_g=sugar)
 
 
 # ── 규칙 한 줄 ───────────────────────────────────────────────────────────
 
 
-def test_analysis_empty_and_missing_meal():
-    assert svc.analysis_today(_totals(), TARGETS, time(9)).key == "today_empty"
-    # 11시가 지났는데 아침이 없다.
-    t = _totals(kcal=600, protein=30, slots=("lunch",))
-    assert svc.analysis_today(t, TARGETS, time(13)).key == "today_missing_meal"
-    # 11시 전이면 아직 묻지 않는다.
-    t = _totals(kcal=300, protein=20, slots=("snack",))
-    assert svc.analysis_today(t, TARGETS, time(10, 30)).key != "today_missing_meal"
+def test_analysis_never_asks_for_a_missing_meal():
+    """빈 끼니가 있어도 기록을 묻지 않고 피드백을 준다(#3561)."""
+    assert svc.analysis_today(_totals(), TARGETS).key == "today_empty"
+    assert "today_missing_meal" not in copy.KEYS
+    assert "today_log_first" not in copy.KEYS
+    # 21시가 지났는데 저녁이 없다 — 그래도 수치를 말하고 늦은 저녁을 권한다.
+    t = svc.today_totals([_entry("breakfast", protein=25), _entry("lunch", protein=19)])
+    decision = svc.decide_today(t, TARGETS, time(21, 30))
+    assert decision.analysis.key == "today_protein_left"
+    assert (decision.slot, decision.late) == ("dinner", True)
 
 
 def test_analysis_priority_sodium_then_calorie_then_protein():
-    at = time(10)
     slots = ("breakfast",)
-    over = svc.analysis_today(_totals(2300, 20, 2100, slots=slots), TARGETS, at)
+    over = svc.analysis_today(_totals(2300, 20, 2100, slots=slots), TARGETS)
     assert (over.key, over.params) == ("today_sodium_over", {"sodium_mg": 2100})
     assert over.text == "나트륨 **2,100mg**, 목표 초과예요."
-    kcal = svc.analysis_today(_totals(2300, 20, 900, slots=slots), TARGETS, at)
+    kcal = svc.analysis_today(_totals(2300, 20, 900, slots=slots), TARGETS)
     assert kcal.key == "today_calorie_over"
-    protein = svc.analysis_today(_totals(500, 58, 900, slots=slots), TARGETS, at)
+    protein = svc.analysis_today(_totals(500, 58, 900, slots=slots), TARGETS)
     assert (protein.key, protein.params) == ("today_protein_left", {"protein_g": 32})
-    fine = svc.analysis_today(_totals(1500, 85, 900, slots=slots), TARGETS, at)
+    fine = svc.analysis_today(_totals(1500, 85, 900, slots=slots), TARGETS)
     assert fine.key == "today_balanced"
+
+
+def test_analysis_names_the_meal_that_caused_it():
+    """두 끼니 이상이고 차이가 뚜렷하면 원인 끼니를 짚는다."""
+    salty = svc.today_totals([_entry("breakfast", sodium=600), _entry("lunch", sodium=1800)])
+    line = svc.analysis_today(salty, TARGETS)
+    assert line.key == "today_sodium_over_slot"
+    assert line.params == {"sodium_mg": 2400, "slot": "lunch", "slot_sodium_mg": 1800}
+    assert line.text == "나트륨 **2,400mg**, 목표 초과예요. 점심 나트륨이 **1,800mg**으로 가장 많았어요."
+
+    heavy = svc.today_totals([
+        _entry("breakfast", kcal=400, protein=30), _entry("lunch", kcal=700, protein=30),
+        _entry("dinner", kcal=1300, protein=30),
+    ])
+    assert svc.analysis_today(heavy, TARGETS).text == (
+        "오늘 **2,400kcal**, 목표 초과예요. 저녁이 **1,300kcal**로 가장 많았어요."
+    )
+
+    short = svc.today_totals([_entry("breakfast", protein=30), _entry("lunch", protein=12)])
+    assert svc.analysis_today(short, TARGETS).text == (
+        "단백질 **48g** 더 필요해요. 점심 단백질이 **12g**으로 가장 적었어요."
+    )
+
+
+def test_analysis_skips_the_cause_when_unclear():
+    """한 끼만 있거나 끼니 차이가 목표의 10% 보다 작으면 원인을 지어내지 않는다."""
+    one = svc.today_totals([_entry("lunch", protein=12)])
+    assert svc.analysis_today(one, TARGETS).key == "today_protein_left"
+    close = svc.today_totals([_entry("breakfast", protein=20), _entry("lunch", protein=16)])
+    assert svc.analysis_today(close, TARGETS).key == "today_protein_left"
+    # 간식은 원인 끼니로 보지 않는다.
+    snack = svc.today_totals([_entry("lunch", protein=30), _entry("snack", protein=2)])
+    assert svc.analysis_today(snack, TARGETS).key == "today_protein_left"
+
+
+def test_cause_slot_needs_a_clear_gap():
+    assert svc.cause_slot({"lunch": 1800}, 2000) is None
+    assert svc.cause_slot({"breakfast": 900, "lunch": 1050}, 2000) is None
+    assert svc.cause_slot({"breakfast": 900, "lunch": 1100}, 2000) == "lunch"
+    assert svc.cause_slot({"breakfast": 30, "lunch": 12, "dinner": 25}, 90, lowest=True) == "lunch"
+    # 가장 적은 끼니와 다음 끼니의 차이(8g)가 목표의 10%(9g)보다 작다.
+    assert svc.cause_slot({"breakfast": 30, "lunch": 12, "dinner": 20}, 90, lowest=True) is None
 
 
 # ── 다음 끼니 ────────────────────────────────────────────────────────────
@@ -132,27 +185,49 @@ def test_snack_only_fills_what_can_be_added():
     assert svc.snack_needs(short, TARGETS) == [catalog.TAG_PROTEIN_HIGH, catalog.TAG_CALORIE_HIGH]
 
 
-def test_two_sentences_stay_within_about_45_chars():
-    """가장 긴 메뉴 이름과 네 자리 수를 넣어도 두 문장이 45자 안이다(한 문장 반, #1574).
+def test_sentences_stay_within_100_chars():
+    """가장 긴 메뉴 이름과 네 자리 수, 원인 끼니와 추천 이유를 넣어도 100자 안이다(#3561).
     추천 이유 키워드는 문장에 싣지 않는다."""
     longest_name = "가" * diet_menu_plan.NAME_MAX
     longest_kw = "나" * diet_menu_plan.KEYWORD_MAX
     analyses = [
-        copy.line("today_sodium_over", sodium_mg=9999),
-        copy.line("today_calorie_over", kcal=9999),
-        copy.line("today_protein_left", protein_g=120),
+        copy.line("today_sodium_over_slot", sodium_mg=9999, slot="lunch", slot_sodium_mg=9999),
+        copy.line("today_calorie_over_slot", kcal=9999, slot="lunch", slot_kcal=9999),
+        copy.line("today_protein_left_slot", protein_g=120, slot="lunch", slot_protein_g=120),
         copy.line("today_balanced", kcal=9999),
     ]
     actions = [
-        copy.line("next_meal", slot="breakfast", menu=longest_name, keyword=longest_kw),
-        copy.line("next_snack", menu=longest_name, keyword=longest_kw),
+        copy.line(key, slot="dinner", menu=longest_name, keyword=longest_kw, reason=reason)
+        for key in ("next_meal_why", "next_meal_late_why")
+        for reason in copy.REASON_KO
+    ] + [
+        copy.line("next_snack_why", menu=longest_name, keyword=longest_kw, reason=reason)
+        for reason in copy.REASON_KO
     ]
     for a in analyses:
         for b in actions:
             assert longest_kw not in b.text
-            assert len(copy.message(a, b)) <= 45, copy.message(a, b)
-    ask = copy.message(copy.line("today_missing_meal"), copy.line("today_log_first"))
-    assert len(ask) <= 45
+            assert len(copy.message(a, b)) <= 100, copy.message(a, b)
+
+
+def test_action_gives_the_reason_only_when_needed():
+    """고른 메뉴가 오늘 필요한 것을 메울 때만 이유를 붙인다."""
+    short = _totals(kcal=900, protein=40, sodium=500, slots=("breakfast", "lunch"))
+    decision = svc.decide_today(short, TARGETS, time(16))
+    picked = svc.pick_menu(DINNER, decision.needs, set(), decision.satisfied)
+    action = svc.menu_line(decision, picked)
+    assert action.key == "next_meal_why"
+    assert action.params["reason"] == catalog.TAG_PROTEIN_HIGH
+    assert action.text == "저녁은 **닭가슴살 볶음** 어때요? 부족한 단백질을 채울 수 있어요."
+
+    met = _totals(kcal=900, protein=85, sodium=500, slots=("breakfast", "lunch"))
+    decision = svc.decide_today(met, TARGETS, time(16))
+    picked = svc.pick_menu(DINNER, decision.needs, set(), decision.satisfied)
+    assert svc.menu_line(decision, picked).key == "next_meal"
+
+    late = svc.decide_today(met, TARGETS, time(21, 30))
+    picked = svc.pick_menu(DINNER, late.needs, set(), late.satisfied)
+    assert svc.menu_line(late, picked).text == f"저녁이 아직이면 **{picked.name}** 어때요?"
 
 
 # ── DB ───────────────────────────────────────────────────────────────────
@@ -226,7 +301,7 @@ def test_today_advice_after_dinner(db_session, member):
     for meal in ("breakfast", "lunch", "dinner"):
         _eat(db_session, member.id, now.date(), meal, kcal=400, protein=15)
     snack = svc.today_advice(db_session, member.id, now=now, use_llm=False)
-    assert snack.action.key == "next_snack"
+    assert snack.action.key == "next_snack_why"
 
     _eat(db_session, member.id, now.date(), "snack", kcal=600, protein=50)
     done = svc.today_advice(db_session, member.id, now=now, use_llm=False)
@@ -278,23 +353,14 @@ def test_endpoint_returns_two_sentences_and_keeps_message(client, db_session, mo
     assert every["analysis_key"] == "all_few_records"
 
 
-def test_missing_meal_asks_for_the_record_without_touching_the_plan(db_session, member, monkeypatch):
-    """빠진 끼니를 묻는 동안은 메뉴를 고르지 않고, 리스트를 만들려고 AI 를 부르지도 않는다."""
-    from sqlalchemy import func, select
+def test_late_dinner_gives_feedback_instead_of_asking(db_session, member):
+    """21시가 지나 저녁이 비어도 기록을 묻지 않는다 — 수치와 늦은 저녁 메뉴를 준다(#3561)."""
+    now = _at(21, 30)
+    _eat(db_session, member.id, now.date(), "breakfast", protein=25)
+    _eat(db_session, member.id, now.date(), "lunch", protein=19)
 
-    from app.models.models import DietMenuPlan
-
-    calls = []
-    monkeypatch.setattr(diet_menu_plan, "_call_llm", lambda s, u: calls.append(1) or "{}")
-    now = _at(13)
-    _eat(db_session, member.id, now.date(), "lunch")  # 11시가 지났는데 아침이 없다
-
-    advice = svc.today_advice(db_session, member.id, now=now)
-    assert advice.analysis.key == "today_missing_meal"
-    assert advice.action.key == "today_log_first"
-    assert advice.action_source == "rules"
-    assert calls == []
-    count = db_session.scalar(
-        select(func.count()).select_from(DietMenuPlan).where(DietMenuPlan.user_id == member.id)
-    )
-    assert count == 0
+    advice = svc.today_advice(db_session, member.id, now=now, use_llm=False)
+    assert advice.analysis.key == "today_protein_left"
+    assert advice.action.key == "next_meal_late_why"
+    assert advice.action.params["slot"] == "dinner"
+    assert advice.action_source == "plan"

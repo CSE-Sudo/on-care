@@ -268,14 +268,21 @@
       ],
       "expected": {
         "analysis": {
-          "key": "today_missing_meal",
-          "params": {},
-          "text": "적지 않은 끼니가 있나요?"
+          "key": "today_protein_left",
+          "params": {
+            "protein_g": 65
+          },
+          "text": "단백질 **65g** 더 필요해요."
         },
         "action": {
-          "key": "today_log_first",
-          "params": {},
-          "text": "기록하면 다음 메뉴를 골라 드릴게요."
+          "key": "next_meal_why",
+          "params": {
+            "slot": "dinner",
+            "menu": "구운 고등어 정식",
+            "keyword": "고단백",
+            "reason": "protein_high"
+          },
+          "text": "저녁은 **구운 고등어 정식** 어때요? 부족한 단백질을 채울 수 있어요."
         }
       }
     },
@@ -319,20 +326,23 @@
       ],
       "expected": {
         "analysis": {
-          "key": "today_sodium_over",
+          "key": "today_sodium_over_slot",
           "params": {
-            "sodium_mg": 2400
+            "sodium_mg": 2400,
+            "slot": "lunch",
+            "slot_sodium_mg": 1500
           },
-          "text": "나트륨 **2,400mg**, 목표 초과예요."
+          "text": "나트륨 **2,400mg**, 목표 초과예요. 점심 나트륨이 **1,500mg**으로 가장 많았어요."
         },
         "action": {
-          "key": "next_meal",
+          "key": "next_meal_why",
           "params": {
             "slot": "dinner",
             "menu": "연두부 채소찜",
-            "keyword": "저나트륨"
+            "keyword": "저나트륨",
+            "reason": "sodium_low"
           },
-          "text": "저녁은 **연두부 채소찜** 어때요?"
+          "text": "저녁은 **연두부 채소찜** 어때요? 나트륨이 적어 부담이 덜해요."
         }
       }
     },
@@ -376,20 +386,23 @@
       ],
       "expected": {
         "analysis": {
-          "key": "today_calorie_over",
+          "key": "today_calorie_over_slot",
           "params": {
-            "kcal": 2300
+            "kcal": 2300,
+            "slot": "lunch",
+            "slot_kcal": 1400
           },
-          "text": "오늘 **2,300kcal**, 목표 초과예요."
+          "text": "오늘 **2,300kcal**, 목표 초과예요. 점심이 **1,400kcal**로 가장 많았어요."
         },
         "action": {
-          "key": "next_meal",
+          "key": "next_meal_why",
           "params": {
             "slot": "dinner",
             "menu": "두부 닭가슴살볼",
-            "keyword": "가벼운"
+            "keyword": "가벼운",
+            "reason": "calorie_low"
           },
-          "text": "저녁은 **두부 닭가슴살볼** 어때요?"
+          "text": "저녁은 **두부 닭가슴살볼** 어때요? 열량이 낮아 부담이 덜해요."
         }
       }
     },
@@ -440,13 +453,14 @@
           "text": "단백질 **55g** 더 필요해요."
         },
         "action": {
-          "key": "next_meal",
+          "key": "next_meal_why",
           "params": {
             "slot": "dinner",
             "menu": "구운 고등어 정식",
-            "keyword": "고단백"
+            "keyword": "고단백",
+            "reason": "protein_high"
           },
-          "text": "저녁은 **구운 고등어 정식** 어때요?"
+          "text": "저녁은 **구운 고등어 정식** 어때요? 부족한 단백질을 채울 수 있어요."
         }
       }
     },
@@ -576,12 +590,13 @@
           "text": "단백질 **45g** 더 필요해요."
         },
         "action": {
-          "key": "next_snack",
+          "key": "next_snack_why",
           "params": {
             "menu": "그릭요거트",
-            "keyword": "고단백"
+            "keyword": "고단백",
+            "reason": "protein_high"
           },
-          "text": "간식으로 **그릭요거트** 어때요?"
+          "text": "간식으로 **그릭요거트** 어때요? 부족한 단백질을 채울 수 있어요."
         }
       }
     },
@@ -740,6 +755,482 @@
       }
     },
     {
+      "name": "today_sodium_over_slot",
+      "period": "today",
+      "now": "2026-09-24T13:00",
+      "targets": {
+        "calories": 2000,
+        "protein_g": 90,
+        "sodium_mg": 2000,
+        "sugar_g": 50
+      },
+      "entries": [
+        {
+          "date": "2026-09-24",
+          "meal_type": "breakfast",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 25,
+          "sodium_mg": 600,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        },
+        {
+          "date": "2026-09-24",
+          "meal_type": "lunch",
+          "foods": [
+            "짬뽕"
+          ],
+          "kcal": 500,
+          "protein_g": 25,
+          "sodium_mg": 1800,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        }
+      ],
+      "expected": {
+        "analysis": {
+          "key": "today_sodium_over_slot",
+          "params": {
+            "sodium_mg": 2400,
+            "slot": "lunch",
+            "slot_sodium_mg": 1800
+          },
+          "text": "나트륨 **2,400mg**, 목표 초과예요. 점심 나트륨이 **1,800mg**으로 가장 많았어요."
+        },
+        "action": {
+          "key": "next_meal_why",
+          "params": {
+            "slot": "dinner",
+            "menu": "연두부 채소찜",
+            "keyword": "저나트륨",
+            "reason": "sodium_low"
+          },
+          "text": "저녁은 **연두부 채소찜** 어때요? 나트륨이 적어 부담이 덜해요."
+        }
+      }
+    },
+    {
+      "name": "today_calorie_over_slot",
+      "period": "today",
+      "now": "2026-09-24T19:30",
+      "targets": {
+        "calories": 2000,
+        "protein_g": 90,
+        "sodium_mg": 2000,
+        "sugar_g": 50
+      },
+      "entries": [
+        {
+          "date": "2026-09-24",
+          "meal_type": "breakfast",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 400,
+          "protein_g": 30,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        },
+        {
+          "date": "2026-09-24",
+          "meal_type": "lunch",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 700,
+          "protein_g": 30,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        },
+        {
+          "date": "2026-09-24",
+          "meal_type": "dinner",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 1300,
+          "protein_g": 30,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        }
+      ],
+      "expected": {
+        "analysis": {
+          "key": "today_calorie_over_slot",
+          "params": {
+            "kcal": 2400,
+            "slot": "dinner",
+            "slot_kcal": 1300
+          },
+          "text": "오늘 **2,400kcal**, 목표 초과예요. 저녁이 **1,300kcal**로 가장 많았어요."
+        },
+        "action": {
+          "key": "today_done",
+          "params": {},
+          "text": "오늘 식단을 잘 마무리했어요!"
+        }
+      }
+    },
+    {
+      "name": "today_protein_left_slot",
+      "period": "today",
+      "now": "2026-09-24T14:00",
+      "targets": {
+        "calories": 2000,
+        "protein_g": 90,
+        "sodium_mg": 2000,
+        "sugar_g": 50
+      },
+      "entries": [
+        {
+          "date": "2026-09-24",
+          "meal_type": "breakfast",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 30,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        },
+        {
+          "date": "2026-09-24",
+          "meal_type": "lunch",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 12,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        }
+      ],
+      "expected": {
+        "analysis": {
+          "key": "today_protein_left_slot",
+          "params": {
+            "protein_g": 48,
+            "slot": "lunch",
+            "slot_protein_g": 12
+          },
+          "text": "단백질 **48g** 더 필요해요. 점심 단백질이 **12g**으로 가장 적었어요."
+        },
+        "action": {
+          "key": "next_meal_why",
+          "params": {
+            "slot": "dinner",
+            "menu": "구운 고등어 정식",
+            "keyword": "고단백",
+            "reason": "protein_high"
+          },
+          "text": "저녁은 **구운 고등어 정식** 어때요? 부족한 단백질을 채울 수 있어요."
+        }
+      }
+    },
+    {
+      "name": "today_protein_left_close_slots",
+      "period": "today",
+      "now": "2026-09-24T14:00",
+      "targets": {
+        "calories": 2000,
+        "protein_g": 90,
+        "sodium_mg": 2000,
+        "sugar_g": 50
+      },
+      "entries": [
+        {
+          "date": "2026-09-24",
+          "meal_type": "breakfast",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 20,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        },
+        {
+          "date": "2026-09-24",
+          "meal_type": "lunch",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 16,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        }
+      ],
+      "expected": {
+        "analysis": {
+          "key": "today_protein_left",
+          "params": {
+            "protein_g": 54
+          },
+          "text": "단백질 **54g** 더 필요해요."
+        },
+        "action": {
+          "key": "next_meal_why",
+          "params": {
+            "slot": "dinner",
+            "menu": "구운 고등어 정식",
+            "keyword": "고단백",
+            "reason": "protein_high"
+          },
+          "text": "저녁은 **구운 고등어 정식** 어때요? 부족한 단백질을 채울 수 있어요."
+        }
+      }
+    },
+    {
+      "name": "today_protein_left_one_meal",
+      "period": "today",
+      "now": "2026-09-24T13:00",
+      "targets": {
+        "calories": 2000,
+        "protein_g": 90,
+        "sodium_mg": 2000,
+        "sugar_g": 50
+      },
+      "entries": [
+        {
+          "date": "2026-09-24",
+          "meal_type": "lunch",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 12,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        }
+      ],
+      "expected": {
+        "analysis": {
+          "key": "today_protein_left",
+          "params": {
+            "protein_g": 78
+          },
+          "text": "단백질 **78g** 더 필요해요."
+        },
+        "action": {
+          "key": "next_meal_why",
+          "params": {
+            "slot": "dinner",
+            "menu": "구운 고등어 정식",
+            "keyword": "고단백",
+            "reason": "protein_high"
+          },
+          "text": "저녁은 **구운 고등어 정식** 어때요? 부족한 단백질을 채울 수 있어요."
+        }
+      }
+    },
+    {
+      "name": "today_late_dinner",
+      "period": "today",
+      "now": "2026-09-24T21:30",
+      "targets": {
+        "calories": 2000,
+        "protein_g": 90,
+        "sodium_mg": 2000,
+        "sugar_g": 50
+      },
+      "entries": [
+        {
+          "date": "2026-09-24",
+          "meal_type": "breakfast",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 400,
+          "protein_g": 25,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        },
+        {
+          "date": "2026-09-24",
+          "meal_type": "lunch",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 650,
+          "protein_g": 19,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        }
+      ],
+      "expected": {
+        "analysis": {
+          "key": "today_protein_left",
+          "params": {
+            "protein_g": 46
+          },
+          "text": "단백질 **46g** 더 필요해요."
+        },
+        "action": {
+          "key": "next_meal_late_why",
+          "params": {
+            "slot": "dinner",
+            "menu": "구운 고등어 정식",
+            "keyword": "고단백",
+            "reason": "protein_high"
+          },
+          "text": "저녁이 아직이면 **구운 고등어 정식** 어때요? 부족한 단백질을 채울 수 있어요."
+        }
+      }
+    },
+    {
+      "name": "today_late_dinner_no_reason",
+      "period": "today",
+      "now": "2026-09-24T22:00",
+      "targets": {
+        "calories": 2000,
+        "protein_g": 90,
+        "sodium_mg": 2000,
+        "sugar_g": 50
+      },
+      "entries": [
+        {
+          "date": "2026-09-24",
+          "meal_type": "breakfast",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 45,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        },
+        {
+          "date": "2026-09-24",
+          "meal_type": "lunch",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 45,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        }
+      ],
+      "expected": {
+        "analysis": {
+          "key": "today_balanced",
+          "params": {
+            "kcal": 1000
+          },
+          "text": "오늘 **1,000kcal**, 균형이 좋아요."
+        },
+        "action": {
+          "key": "next_meal_late",
+          "params": {
+            "slot": "dinner",
+            "menu": "연두부 채소찜",
+            "keyword": "저나트륨"
+          },
+          "text": "저녁이 아직이면 **연두부 채소찜** 어때요?"
+        }
+      }
+    },
+    {
+      "name": "today_snack_reason",
+      "period": "today",
+      "now": "2026-09-24T21:30",
+      "targets": {
+        "calories": 2000,
+        "protein_g": 90,
+        "sodium_mg": 2000,
+        "sugar_g": 50
+      },
+      "entries": [
+        {
+          "date": "2026-09-24",
+          "meal_type": "breakfast",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 20,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        },
+        {
+          "date": "2026-09-24",
+          "meal_type": "lunch",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 20,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        },
+        {
+          "date": "2026-09-24",
+          "meal_type": "dinner",
+          "foods": [
+            "밥"
+          ],
+          "kcal": 500,
+          "protein_g": 20,
+          "sodium_mg": 500,
+          "sugar_g": 5,
+          "carbs_g": 60,
+          "fat_g": 15
+        }
+      ],
+      "expected": {
+        "analysis": {
+          "key": "today_protein_left",
+          "params": {
+            "protein_g": 30
+          },
+          "text": "단백질 **30g** 더 필요해요."
+        },
+        "action": {
+          "key": "next_snack_why",
+          "params": {
+            "menu": "그릭요거트",
+            "keyword": "고단백",
+            "reason": "protein_high"
+          },
+          "text": "간식으로 **그릭요거트** 어때요? 부족한 단백질을 채울 수 있어요."
+        }
+      }
+    },
+    {
       "name": "today_personal_targets",
       "period": "today",
       "now": "2026-09-24T13:00",
@@ -786,13 +1277,14 @@
           "text": "나트륨 **1,400mg**, 목표 초과예요."
         },
         "action": {
-          "key": "next_meal",
+          "key": "next_meal_why",
           "params": {
             "slot": "dinner",
             "menu": "연두부 채소찜",
-            "keyword": "저나트륨"
+            "keyword": "저나트륨",
+            "reason": "sodium_low"
           },
-          "text": "저녁은 **연두부 채소찜** 어때요?"
+          "text": "저녁은 **연두부 채소찜** 어때요? 나트륨이 적어 부담이 덜해요."
         }
       }
     },
@@ -4404,11 +4896,6 @@
       "text": "오늘 식단 기록이 아직 없어요."
     },
     {
-      "key": "today_missing_meal",
-      "params": {},
-      "text": "적지 않은 끼니가 있나요?"
-    },
-    {
       "key": "today_sodium_over",
       "params": {
         "sodium_mg": 2400
@@ -4437,6 +4924,33 @@
       "text": "오늘 **1,850kcal**, 균형이 좋아요."
     },
     {
+      "key": "today_sodium_over_slot",
+      "params": {
+        "sodium_mg": 2400,
+        "slot": "lunch",
+        "slot_sodium_mg": 1800
+      },
+      "text": "나트륨 **2,400mg**, 목표 초과예요. 점심 나트륨이 **1,800mg**으로 가장 많았어요."
+    },
+    {
+      "key": "today_calorie_over_slot",
+      "params": {
+        "kcal": 2400,
+        "slot": "dinner",
+        "slot_kcal": 1300
+      },
+      "text": "오늘 **2,400kcal**, 목표 초과예요. 저녁이 **1,300kcal**로 가장 많았어요."
+    },
+    {
+      "key": "today_protein_left_slot",
+      "params": {
+        "protein_g": 46,
+        "slot": "lunch",
+        "slot_protein_g": 12
+      },
+      "text": "단백질 **46g** 더 필요해요. 점심 단백질이 **12g**으로 가장 적었어요."
+    },
+    {
       "key": "next_meal",
       "params": {
         "slot": "dinner",
@@ -4444,6 +4958,135 @@
         "keyword": "고단백"
       },
       "text": "저녁은 **구운 고등어 정식** 어때요?"
+    },
+    {
+      "key": "next_meal_why",
+      "params": {
+        "slot": "lunch",
+        "menu": "연어 스테이크",
+        "keyword": "고단백",
+        "reason": "protein_high"
+      },
+      "text": "점심은 **연어 스테이크** 어때요? 부족한 단백질을 채울 수 있어요."
+    },
+    {
+      "key": "next_meal_why",
+      "params": {
+        "slot": "lunch",
+        "menu": "연어 스테이크",
+        "keyword": "고단백",
+        "reason": "sodium_low"
+      },
+      "text": "점심은 **연어 스테이크** 어때요? 나트륨이 적어 부담이 덜해요."
+    },
+    {
+      "key": "next_meal_why",
+      "params": {
+        "slot": "lunch",
+        "menu": "연어 스테이크",
+        "keyword": "고단백",
+        "reason": "calorie_low"
+      },
+      "text": "점심은 **연어 스테이크** 어때요? 열량이 낮아 부담이 덜해요."
+    },
+    {
+      "key": "next_meal_why",
+      "params": {
+        "slot": "lunch",
+        "menu": "연어 스테이크",
+        "keyword": "고단백",
+        "reason": "calorie_high"
+      },
+      "text": "점심은 **연어 스테이크** 어때요? 모자란 열량을 채울 수 있어요."
+    },
+    {
+      "key": "next_meal_why",
+      "params": {
+        "slot": "lunch",
+        "menu": "연어 스테이크",
+        "keyword": "고단백",
+        "reason": "sugar_low"
+      },
+      "text": "점심은 **연어 스테이크** 어때요? 당류가 적어 부담이 덜해요."
+    },
+    {
+      "key": "next_meal_why",
+      "params": {
+        "slot": "lunch",
+        "menu": "연어 스테이크",
+        "keyword": "고단백",
+        "reason": "fiber_high"
+      },
+      "text": "점심은 **연어 스테이크** 어때요? 식이섬유를 채울 수 있어요."
+    },
+    {
+      "key": "next_meal_late",
+      "params": {
+        "slot": "dinner",
+        "menu": "구운 고등어 정식",
+        "keyword": "고단백"
+      },
+      "text": "저녁이 아직이면 **구운 고등어 정식** 어때요?"
+    },
+    {
+      "key": "next_meal_late_why",
+      "params": {
+        "slot": "dinner",
+        "menu": "닭가슴살 샐러드",
+        "keyword": "고단백",
+        "reason": "protein_high"
+      },
+      "text": "저녁이 아직이면 **닭가슴살 샐러드** 어때요? 부족한 단백질을 채울 수 있어요."
+    },
+    {
+      "key": "next_meal_late_why",
+      "params": {
+        "slot": "dinner",
+        "menu": "닭가슴살 샐러드",
+        "keyword": "고단백",
+        "reason": "sodium_low"
+      },
+      "text": "저녁이 아직이면 **닭가슴살 샐러드** 어때요? 나트륨이 적어 부담이 덜해요."
+    },
+    {
+      "key": "next_meal_late_why",
+      "params": {
+        "slot": "dinner",
+        "menu": "닭가슴살 샐러드",
+        "keyword": "고단백",
+        "reason": "calorie_low"
+      },
+      "text": "저녁이 아직이면 **닭가슴살 샐러드** 어때요? 열량이 낮아 부담이 덜해요."
+    },
+    {
+      "key": "next_meal_late_why",
+      "params": {
+        "slot": "dinner",
+        "menu": "닭가슴살 샐러드",
+        "keyword": "고단백",
+        "reason": "calorie_high"
+      },
+      "text": "저녁이 아직이면 **닭가슴살 샐러드** 어때요? 모자란 열량을 채울 수 있어요."
+    },
+    {
+      "key": "next_meal_late_why",
+      "params": {
+        "slot": "dinner",
+        "menu": "닭가슴살 샐러드",
+        "keyword": "고단백",
+        "reason": "sugar_low"
+      },
+      "text": "저녁이 아직이면 **닭가슴살 샐러드** 어때요? 당류가 적어 부담이 덜해요."
+    },
+    {
+      "key": "next_meal_late_why",
+      "params": {
+        "slot": "dinner",
+        "menu": "닭가슴살 샐러드",
+        "keyword": "고단백",
+        "reason": "fiber_high"
+      },
+      "text": "저녁이 아직이면 **닭가슴살 샐러드** 어때요? 식이섬유를 채울 수 있어요."
     },
     {
       "key": "next_snack",
@@ -4454,14 +5097,63 @@
       "text": "간식으로 **그릭요거트** 어때요?"
     },
     {
+      "key": "next_snack_why",
+      "params": {
+        "menu": "그릭요거트",
+        "keyword": "고단백",
+        "reason": "protein_high"
+      },
+      "text": "간식으로 **그릭요거트** 어때요? 부족한 단백질을 채울 수 있어요."
+    },
+    {
+      "key": "next_snack_why",
+      "params": {
+        "menu": "그릭요거트",
+        "keyword": "고단백",
+        "reason": "sodium_low"
+      },
+      "text": "간식으로 **그릭요거트** 어때요? 나트륨이 적어 부담이 덜해요."
+    },
+    {
+      "key": "next_snack_why",
+      "params": {
+        "menu": "그릭요거트",
+        "keyword": "고단백",
+        "reason": "calorie_low"
+      },
+      "text": "간식으로 **그릭요거트** 어때요? 열량이 낮아 부담이 덜해요."
+    },
+    {
+      "key": "next_snack_why",
+      "params": {
+        "menu": "그릭요거트",
+        "keyword": "고단백",
+        "reason": "calorie_high"
+      },
+      "text": "간식으로 **그릭요거트** 어때요? 모자란 열량을 채울 수 있어요."
+    },
+    {
+      "key": "next_snack_why",
+      "params": {
+        "menu": "그릭요거트",
+        "keyword": "고단백",
+        "reason": "sugar_low"
+      },
+      "text": "간식으로 **그릭요거트** 어때요? 당류가 적어 부담이 덜해요."
+    },
+    {
+      "key": "next_snack_why",
+      "params": {
+        "menu": "그릭요거트",
+        "keyword": "고단백",
+        "reason": "fiber_high"
+      },
+      "text": "간식으로 **그릭요거트** 어때요? 식이섬유를 채울 수 있어요."
+    },
+    {
       "key": "today_done",
       "params": {},
       "text": "오늘 식단을 잘 마무리했어요!"
-    },
-    {
-      "key": "today_log_first",
-      "params": {},
-      "text": "기록하면 다음 메뉴를 골라 드릴게요."
     },
     {
       "key": "week_empty",

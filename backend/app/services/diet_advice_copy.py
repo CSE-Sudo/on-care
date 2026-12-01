@@ -13,33 +13,59 @@ AI 가 만든 문장은 키가 없다. 받은 문장을 그대로 싣는다.
 **굵게 보일 곳은 `**` 로 감싼다.** 메뉴 이름과 규칙이 계산한 수치다. 앱은 이 표시를
 굵은 글씨로 그리고, `message` 에서는 뗀다.
 
-**두 문장을 합쳐 45자 안팎**이다(#1574 의 한 문장 반). 메뉴 이름은 리스트를 만들 때
-12자로 막았다(`diet_menu_plan.NAME_MAX`). 추천 이유 키워드(`저나트륨` 등)는 문장에
-싣지 않는다 — 앞의 규칙 한 줄이 이유를 말하고, 키워드는 값(`keyword`)으로만 준다.
+이번 주·전체는 **두 문장을 합쳐 45자 안팎**이다(#1574 의 한 문장 반). `오늘` 은 합계
+수치를 위 요약 카드가 이미 크게 보여 주므로, 문장마다 **원인 끼니**와 **추천 이유**를
+한 문장씩 더 붙일 수 있다(#3561) — 그래도 네 문장, 100자 안이다. 메뉴 이름은 리스트를
+만들 때 12자로 막았다(`diet_menu_plan.NAME_MAX`). 추천 이유 키워드(`저나트륨` 등)는
+문장에 싣지 않고 값(`keyword`)으로만 준다 — 이유는 `reason` 문장이 말한다.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-#: 끼니 코드 → 한국어. 모두 받침이 있어 "은" 을 붙인다.
+#: 끼니 코드 → 한국어. 모두 받침이 있어 "은"·"이" 를 붙인다.
 SLOT_LABELS_KO = {"breakfast": "아침", "lunch": "점심", "dinner": "저녁"}
+#: 추천 메뉴 태그 → 그 메뉴를 고른 이유(#3561). 오늘 실제로 필요한 태그일 때만 붙는다.
+REASON_KO = {
+    "protein_high": "부족한 단백질을 채울 수 있어요.",
+    "sodium_low": "나트륨이 적어 부담이 덜해요.",
+    "calorie_low": "열량이 낮아 부담이 덜해요.",
+    "calorie_high": "모자란 열량을 채울 수 있어요.",
+    "sugar_low": "당류가 적어 부담이 덜해요.",
+    "fiber_high": "식이섬유를 채울 수 있어요.",
+}
 #: 이번 주 조언이 가리키는 주. 월·화에 이번 주 기록이 모자라면 지난주를 돌아본다.
 SCOPE_LABELS_KO = {"this": "이번 주", "last": "지난주"}
 
 _KO: dict[str, str] = {
     # 오늘 — 규칙 한 줄 (#2251)
     "today_empty": "오늘 식단 기록이 아직 없어요.",
-    "today_missing_meal": "적지 않은 끼니가 있나요?",
     "today_sodium_over": "나트륨 **{sodium_mg:,}mg**, 목표 초과예요.",
     "today_calorie_over": "오늘 **{kcal:,}kcal**, 목표 초과예요.",
     "today_protein_left": "단백질 **{protein_g}g** 더 필요해요.",
     "today_balanced": "오늘 **{kcal:,}kcal**, 균형이 좋아요.",
-    # 오늘 — 다음 식사 (#2251)
+    # 오늘 — 규칙 한 줄 + 원인 끼니 (#3561). 두 끼니 이상이고 차이가 뚜렷할 때만.
+    "today_sodium_over_slot": (
+        "나트륨 **{sodium_mg:,}mg**, 목표 초과예요. "
+        "{slot_ko} 나트륨이 **{slot_sodium_mg:,}mg**으로 가장 많았어요."
+    ),
+    "today_calorie_over_slot": (
+        "오늘 **{kcal:,}kcal**, 목표 초과예요. "
+        "{slot_ko}이 **{slot_kcal:,}kcal**로 가장 많았어요."
+    ),
+    "today_protein_left_slot": (
+        "단백질 **{protein_g}g** 더 필요해요. "
+        "{slot_ko} 단백질이 **{slot_protein_g}g**으로 가장 적었어요."
+    ),
+    # 오늘 — 다음 식사 (#2251). `_why` 는 추천 이유를 붙인다(#3561).
     "next_meal": "{slot_ko}은 **{menu}** 어때요?",
+    "next_meal_why": "{slot_ko}은 **{menu}** 어때요? {reason_ko}",
+    # 그 끼니의 시각이 지났는데 비어 있다 — 아직 안 먹었을 수 있다(#3561).
+    "next_meal_late": "{slot_ko}이 아직이면 **{menu}** 어때요?",
+    "next_meal_late_why": "{slot_ko}이 아직이면 **{menu}** 어때요? {reason_ko}",
     "next_snack": "간식으로 **{menu}** 어때요?",
+    "next_snack_why": "간식으로 **{menu}** 어때요? {reason_ko}",
     "today_done": "오늘 식단을 잘 마무리했어요!",
-    # 빠진 끼니를 묻는 동안은 메뉴를 고르지 않는다 — 기록부터 받는다.
-    "today_log_first": "기록하면 다음 메뉴를 골라 드릴게요.",
     # 이번 주 — 규칙 한 줄 (#2253). scope: this(이번 주)|last(지난주, 월·화 회고)
     "week_empty": "이번 주 식단 기록이 아직 없어요.",
     "week_skip_breakfast": "{scope_ko} 아침을 **{days}번** 걸렀어요.",
@@ -84,6 +110,8 @@ def _ko_fields(params: dict[str, str | int]) -> dict[str, str | int]:
         fields["slot_ko"] = SLOT_LABELS_KO.get(str(params["slot"]), str(params["slot"]))
     if "scope" in params:
         fields["scope_ko"] = SCOPE_LABELS_KO[str(params["scope"])]
+    if "reason" in params:
+        fields["reason_ko"] = REASON_KO[str(params["reason"])]
     return fields
 
 
