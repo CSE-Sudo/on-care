@@ -20,7 +20,7 @@ import json
 import logging
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -189,7 +189,70 @@ _RING_PLAN: dict[str, dict] = {
 #: 남기면 링이 18개로 돌아간다.
 _ROUTINE_PREFIX = "seed-roster-rt-"
 _SESSION_PREFIX = "seed-roster-ex-"
-_AWAITING_TEXT = "트레이너님, 이번 주 루틴 관련해서 여쭤볼 게 있어요."
+
+#: 확장 회원의 트레이너↔회원 대화. (sender, 본문, 몇 시간 전)
+#:
+#: 예전에는 답장 대기 회원 넷에게 같은 한 줄만 심고 나머지는 비워, 트레이너 웹
+#: `메시지` 탭이 같은 미리보기 넷과 `아직 대화가 없어요` 여덟로 채워졌다. 회원마다
+#: 그 사람의 기록 이야기([_METRICS])에 맞는 짧은 대화를 둔다. ``awaiting`` 회원은
+#: 회원 말로 끝나고 그 마지막 말만 읽지 않은 채로 남는다(답장 대기 배지).
+#:
+#: 김민수 대화(`seed_member_data._CHAT`)와 달리 몸 불편 표현은 넣지 않는다 — 채팅
+#: 감지 배너는 김민수 대화에서 시연한다.
+_ROSTER_CHAT: dict[str, list[tuple[str, str, float]]] = {
+    "user-hayun": [
+        ("trainer", "하윤님, 지난주 중반에 기록이 비었다가 다시 올라오고 있어요. 요즘 컨디션 어떠세요?", 50),
+        ("client", "그 주에 출장이 겹쳤어요. 이번 주는 다시 루틴대로 하고 있어요!", 49),
+        ("trainer", "좋아요. 나트륨도 다시 내려오고 있어서 지금 흐름 그대로 가면 돼요 👍", 48),
+    ],
+    "user-woojin": [
+        ("client", "이번 주 개인운동 7일 다 채웠어요 🙌", 6),
+        ("trainer", "기록 다 봤어요. 다음 주 루틴은 미리 보내 뒀으니 앱에서 확인해 보세요", 5.5),
+    ],
+    "user-kangseoyeon": [
+        ("trainer", "서연님, 주중엔 완벽한데 주말 나트륨이 3,000mg을 넘었어요. 주말에 외식이 많으셨나요?", 26),
+        ("client", "토요일에 친구들이랑 마라탕 먹었어요 😅", 25),
+        ("trainer", "주말 한 끼는 괜찮아요. 국물만 덜 드시고 다음 날 물 넉넉히 드세요", 24.5),
+    ],
+    "user-dohyun": [
+        ("trainer", "도현님, 반가워요! 첫 주 루틴 보내 드렸어요. 식단은 사진 한 장만 올려 주시면 돼요", 3),
+        ("client", "네, 내일 점심부터 올려 볼게요", 2.5),
+        ("trainer", "좋아요, 천천히 시작해요 🙂", 2.4),
+    ],
+    "user-sera": [
+        ("trainer", "세라님, 이번 주 운동 기록이 점점 줄고 있어요. 괜찮으세요?", 30),
+        ("client", "요즘 회사 일이 몰려서 저녁마다 너무 힘들어요", 1.2),
+    ],
+    "user-junhyuk": [
+        ("trainer", "준혁님, 야근 있는 날은 15분 루틴만 하셔도 돼요", 70),
+        ("client", "감사합니다! 혹시 PT 시간을 저녁 8시로 옮길 수 있을까요?", 4),
+    ],
+    "user-yuna": [
+        ("client", "나트륨이 계속 내려가고 있어요! 국물 줄인 게 효과가 있네요", 30),
+        ("trainer", "맞아요, 일주일 사이 1,000mg 넘게 줄었어요. 운동도 매일 채우고 계시고요 👏", 29),
+    ],
+    "user-jiho": [
+        ("client", "요즘 체중이 그대로라 조금 답답해요", 52),
+        ("trainer", "정체기는 누구나 와요. 다음 주부터 근력 세트를 하나씩 늘려서 변화를 줘 볼게요", 51),
+    ],
+    "user-gayoung": [
+        ("trainer", "가영님, 며칠째 기록이 없어서 연락드려요. 잘 지내시죠?", 75),
+        ("client", "이사 준비 때문에 정신이 없었어요. 다음 주부터 다시 시작할게요!", 10),
+    ],
+    "user-taekyung": [
+        ("trainer", "태경님, 운동한 날과 쉰 날 기록이 하루씩 번갈아 나오네요", 27),
+        ("client", "쉬는 날엔 자꾸 야식을 먹게 돼요. 쉬는 날 식단도 짜 주실 수 있나요?", 0.7),
+    ],
+    "user-seojin": [
+        ("trainer", "서진님, 운동은 매일 다 채우셨는데 나트륨이 일주일 내내 목표를 넘었어요", 20),
+        ("client", "점심을 편의점 도시락으로 먹어서 그런가 봐요", 19),
+        ("trainer", "저염 표시가 있는 도시락으로 골라 보세요. 영양 성분표 사진을 보내 주시면 같이 볼게요", 18.5),
+    ],
+    "user-eunchae": [
+        ("client", "오늘 처음 식단 기록해 봤어요!", 8),
+        ("trainer", "잘하셨어요 👏 하루 한 끼만 올려도 충분하니 가볍게 이어 가요", 7.5),
+    ],
+}
 
 
 def seed_roster_metrics() -> None:
@@ -204,8 +267,7 @@ def seed_roster_metrics() -> None:
             if not any(spec["completion"]):
                 _seed_new_member_routines(db, member_id)
             _seed_member_logs(db, member_id)
-            if spec.get("awaiting"):
-                _seed_awaiting_message(db, member_id)
+            _seed_roster_chat(db, member_id, bool(spec.get("awaiting")))
         db.commit()
     finally:
         db.close()
@@ -556,28 +618,47 @@ def _seed_member_logs(db: Session, member_id: str) -> None:
             ))
 
 
-def _seed_awaiting_message(db: Session, member_id: str) -> None:
-    """회원이 마지막으로 말한 채로 남은 스레드(답장 대기 배지)."""
+def _seed_roster_chat(db: Session, member_id: str, awaiting: bool) -> None:
+    """확장 회원의 대화를 심는다(멱등, 결정론적 id). [_ROSTER_CHAT] 참고.
+
+    시드 행(`seed-roster-chat-{회원}-`)은 늘 지금 표로 덮는다. 회원이 앱에서 직접
+    보낸 메시지는 다른 id 라 건드리지 않는다. 예전 한 줄짜리 행
+    (`seed-roster-chat-{회원}`)도 지운다 — 남기면 같은 문장이 맨 위에 다시 뜬다.
+
+    ``awaiting`` 이면 마지막 회원 말만 읽지 않은 채로 둔다. 나머지는 읽은 것으로
+    두어 답장 대기 배지가 정말 기다리는 회원에게만 붙는다.
+    """
     from app.db.seed_trainer import TRAINER_ID
 
-    msg_id = f"seed-roster-chat-{member_id}"
-    if db.get(models.ChatMessage, msg_id) is not None:
-        return
-    exists = db.scalar(
-        select(models.ChatMessage.id)
-        .where(
-            models.ChatMessage.trainer_id == TRAINER_ID,
+    thread = _ROSTER_CHAT.get(member_id, [])
+    prefix = f"seed-roster-chat-{member_id}-"
+    now = clock.now_utc()
+    keep: set[str] = set()
+    last = len(thread) - 1
+    for i, (sender, text, hours_ago) in enumerate(thread):
+        cid = f"{prefix}{i}"
+        keep.add(cid)
+        created_at = now - timedelta(hours=hours_ago)
+        unread = awaiting and i == last and sender == "client"
+        row = db.get(models.ChatMessage, cid)
+        if row is None:
+            row = models.ChatMessage(
+                id=cid, trainer_id=TRAINER_ID, member_id=member_id,
+                sender="member", body=text, created_at=created_at,
+            )
+            db.add(row)
+        row.sender = "member" if sender == "client" else "trainer"
+        row.body = text
+        row.created_at = created_at
+        row.read_at = None if unread else created_at + timedelta(minutes=5)
+    for row in db.scalars(
+        select(models.ChatMessage).where(
             models.ChatMessage.member_id == member_id,
+            or_(
+                models.ChatMessage.id == f"seed-roster-chat-{member_id}",
+                models.ChatMessage.id.like(f"{prefix}%"),
+            ),
         )
-        .limit(1)
-    )
-    if exists is not None:
-        return
-    db.add(models.ChatMessage(
-        id=msg_id,
-        trainer_id=TRAINER_ID,
-        member_id=member_id,
-        sender="member",
-        body=_AWAITING_TEXT,
-        created_at=clock.now(),
-    ))
+    ).all():
+        if row.id not in keep:
+            db.delete(row)

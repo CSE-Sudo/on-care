@@ -198,3 +198,38 @@ def test_seeded_history_reaches_back_far_enough_for_the_trend_card(client):
     assert sum(body["sodium_week"]) > 0, "11주 전 나트륨 기록이 없다"
     assert body["sodium_avg"] is not None
     assert sum(v or 0 for v in body["week_completion"]) > 0, "11주 전 운동 기록이 없다"
+
+
+def test_message_list_previews_are_varied_and_none_is_empty(db_session):
+    """트레이너 웹 `메시지` 탭의 미리보기가 회원마다 다르고 빈 스레드가 없다.
+
+    예전에는 답장 대기 회원 넷이 같은 한 줄을 들고 나머지는 대화가 비어 있었다.
+    미리보기는 스레드의 마지막 메시지다.
+    """
+    from sqlalchemy import select
+
+    from app.db.seed_roster import _METRICS
+    from app.models.models import ChatMessage
+
+    previews: dict[str, str] = {}
+    for member_id in _METRICS:
+        last = db_session.scalars(
+            select(ChatMessage)
+            .where(ChatMessage.member_id == member_id)
+            .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
+            .limit(1)
+        ).first()
+        assert last is not None, f"{member_id} 대화가 비어 있다"
+        previews[member_id] = last.body
+    assert len(set(previews.values())) == len(previews), previews
+
+
+def test_only_awaiting_members_have_an_unread_message(client):
+    """답장 대기 배지는 회원 말로 끝난 `awaiting` 회원에게만 붙는다."""
+    from app.db.seed_roster import _METRICS
+
+    unread = _unread_counts(client)
+    awaiting = {m for m, spec in _METRICS.items() if spec.get("awaiting")}
+    roster_unread = {m for m in _METRICS if unread.get(m, 0) > 0}
+    assert roster_unread == awaiting
+    assert all(unread[m] == 1 for m in awaiting)
