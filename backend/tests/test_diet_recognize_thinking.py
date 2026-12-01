@@ -28,6 +28,8 @@ def _no_quota(monkeypatch):
     from app.services import ai_call_quota
 
     monkeypatch.setattr(ai_call_quota, "acquire", lambda *a, **k: None)
+    # 다시 보내기는 별도 시험(test_diet_recognize_hedge.py)에서 본다.
+    monkeypatch.setattr(get_settings(), "recognizer_hedge_after_seconds", 0.0)
 
 
 def _ok():

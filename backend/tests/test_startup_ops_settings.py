@@ -39,6 +39,16 @@ def test_recognizer_thinking_budget_reads_the_environment(monkeypatch):
     assert Settings(_env_file=None).recognizer_thinking_budget == -1
 
 
+def test_recognizer_hedge_default_is_seven_seconds(monkeypatch):
+    monkeypatch.delenv("RECOGNIZER_HEDGE_AFTER_SECONDS", raising=False)
+    assert Settings(_env_file=None).recognizer_hedge_after_seconds == 7.0
+
+
+def test_recognizer_hedge_reads_the_environment(monkeypatch):
+    monkeypatch.setenv("RECOGNIZER_HEDGE_AFTER_SECONDS", "0")
+    assert Settings(_env_file=None).recognizer_hedge_after_seconds == 0.0
+
+
 # --- 인식기 --------------------------------------------------------------------
 
 
