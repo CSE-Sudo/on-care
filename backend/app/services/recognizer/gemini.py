@@ -16,7 +16,7 @@ import json
 import time
 
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
 from app.core.config import get_settings
 from app.schemas.diet import DietAnalysis
@@ -53,26 +53,47 @@ class GeminiVisionRecognizer(FoodRecognizer):
         # 서버 전체 하루 상한(#3032). 사진 분석은 규칙형 대안이 없어, 넘으면 라우터가
         # 503 `ai_capacity` 로 답하고 회원의 하루 몫을 돌려준다.
         await asyncio.to_thread(ai_call_quota.acquire, ai_call_quota.FEATURE_DIET_PHOTO)
+        thinking_budget = get_settings().recognizer_thinking_budget
         start = time.perf_counter()
-        response = await asyncio.to_thread(
-            self._client.models.generate_content,
-            model=self._model,
-            contents=[
-                prompt,
-                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-            ],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                temperature=0.2,
-                # 출력 토큰 상한(#3032).
-                max_output_tokens=output_cap(RECOGNIZER_MAX_OUTPUT_TOKENS),
-            ),
-        )
+        try:
+            response = await asyncio.to_thread(
+                self._generate, prompt, image_bytes, mime_type, thinking_budget
+            )
+        except errors.ClientError as exc:
+            # 사고 예산을 모르는(거부하는) 모델이면 400 이다 — 사고 설정 없이 한 번만 다시.
+            if exc.code != 400 or thinking_budget < 0:
+                raise
+            response = await asyncio.to_thread(
+                self._generate, prompt, image_bytes, mime_type, -1
+            )
         latency_ms = int((time.perf_counter() - start) * 1000)
         if gemini_truncated(response):
             # 끊긴 JSON 은 음식 일부만 저장될 수 있다 — 인식 실패(502)로 돌린다.
             raise RuntimeError("식단 인식 응답이 출력 상한에 걸려 끊김")
         return self._parse(response.text or "", latency_ms)
+
+    def _generate(
+        self, prompt: str, image_bytes: bytes, mime_type: str, thinking_budget: int
+    ):
+        options: dict[str, object] = {
+            "response_mime_type": "application/json",
+            "temperature": 0.2,
+            # 출력 토큰 상한(#3032).
+            "max_output_tokens": output_cap(RECOGNIZER_MAX_OUTPUT_TOKENS),
+        }
+        if thinking_budget >= 0:
+            # 사고가 지연을 지배한다 — 끄면(0) 같은 사진이 절반 안팎 시간에 끝난다.
+            options["thinking_config"] = types.ThinkingConfig(
+                thinking_budget=thinking_budget
+            )
+        return self._client.models.generate_content(
+            model=self._model,
+            contents=[
+                prompt,
+                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+            ],
+            config=types.GenerateContentConfig(**options),
+        )
 
     def _parse(self, raw: str, latency_ms: int) -> DietAnalysis:
         # 값 검사·상한은 두 인식기가 같은 규칙을 쓴다(#3090, `parse.py`).
