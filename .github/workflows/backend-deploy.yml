@@ -223,7 +223,7 @@ jobs:
 
       - name: Login to Amazon ECR
         id: ecr
-        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2
 
       # 태그는 불변이다. 같은 커밋을 다시 배포(되돌리기 포함)하면 새로 빌드하지 않고
       # 이미 올라간 이미지의 digest 를 그대로 쓴다.
