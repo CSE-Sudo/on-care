@@ -13,7 +13,7 @@
 
 **데모와 운영은 서로 다른 도메인입니다(#3021).** 데모는 커스텀 도메인 없이 GitHub Pages 기본 주소를 쓰고 운영 근거로 쓰지 않습니다. 예전에는 무료 다이내믹 DNS 를 붙였는데, 사람이 주기적으로 갱신하지 않으면 이름이 사라져 세 사이트가 한꺼번에 끊겨서 뗐습니다(#2000). 운영은 팀이 소유·갱신 책임을 지는 별도 도메인을 CloudFront 에 붙이며, 붙이는 절차와 함께 바꿀 곳은 [`aws-frontend-deployment.md`](aws-frontend-deployment.md#6-운영-도메인-연결) 에 있습니다. 데모 Pages 배포를 중단하는 단계는 없습니다.
 
-> **현재 AWS 배포는 켜져 있습니다**(2026-10-14~). README 의 앱 배지도 운영 주소를 가리킵니다(#3455). 끄는 경우와 다시 켜는 기준은 아래 [AWS 배포 스위치](#aws-배포-스위치) 를 참고합니다.
+> **프로젝트가 끝나 AWS 운영은 종료합니다**(2026-12-26 결정). 공개 주소는 로그인 없이 둘러보는 GitHub Pages 체험판(`cse-sudo.github.io/on-care`) 하나이고 README 배지도 이곳을 가리킵니다. 아래 운영(AWS) 설명은 다시 켤 때를 위해 남겨 둔 것입니다. 다시 켜는 기준은 아래 [AWS 배포 스위치](#aws-배포-스위치) 를 참고합니다.
 
 ### GitHub Pages 서비스 경로
 
@@ -127,9 +127,9 @@ gh api repos/CSE-Sudo/on-care/actions/variables --jq '.variables[] | "\(.name)=\
 
 워크플로 YAML 의 실행 조건을 지우거나 주석 처리하지 않습니다. **변수 하나만 되돌리면 원래대로 켜지는 구조**를 유지해야 다시 켤 때 코드 변경과 리뷰 없이 끝납니다. 나머지 세 변수(`AWS_FRONTEND_DEPLOY_ROLE_ARN`, `AWS_FRONTEND_BUCKET`, `AWS_FRONTEND_DISTRIBUTION_ID`)는 꺼 둔 동안에도 그대로 둡니다.
 
-### 현재 상태: 켜 둠 (`true`)
+### 현재 상태: 꺼 둠 (운영 종료)
 
-2026-10-14 에 아래 기준을 확인하고 다시 켰습니다. 운영 주소(저장소 변수 [`PRODUCTION_FRONTEND_URL`](#production_frontend_url-저장소-변수))에 랜딩·회원 앱·트레이너 웹이 떠 있습니다(#3457).
+2026-10-14 부터 켜 두었다가 프로젝트가 끝나 2026-12-26 에 종료를 결정했습니다. 저장소 변수 [`PRODUCTION_FRONTEND_URL`](#production_frontend_url-저장소-변수) 도 지워, 소개 페이지가 운영 주소로 넘기지 않고 앱 바로가기가 같은 사이트의 체험판을 엽니다. 다시 켜려면 변수뿐 아니라 AWS 스택도 새로 만들어야 합니다.
 
 ### 꺼 두는 경우
 
@@ -201,7 +201,7 @@ AWS 배포 자체에 문제가 생겼을 때도 같은 방법으로 추가 배�
 옛 커밋 재배포 가드(#3254)가 지금 서비스 중인 릴리스를 읽는 운영 프런트 공개 주소입니다(#3269).
 
 - 위치: 저장소 `Settings` → `Secrets and variables` → `Actions` → `Variables`
-- 형식: `https://<운영 프런트 도메인>` — **출처만 적고 경로와 끝의 `/` 를 붙이지 않습니다.** 지금 값은 운영 도메인 `https://oncarefit.com` 입니다(#3463).
+- 형식: `https://<운영 프런트 도메인>` — **출처만 적고 경로와 끝의 `/` 를 붙이지 않습니다.** 운영 중에는 `https://oncarefit.com` 이었고(#3463), 운영을 종료하면서 지웁니다.
 - 데모 Pages 배포(`deploy.yml`)도 이 값을 읽어 랜딩의 앱 바로가기를 운영 사이트로 바꿉니다(#3437, [데모 Pages 랜딩은 운영 앱으로 보냅니다](#데모-pages-랜딩은-운영-앱으로-보냅니다)). 비면 상대 경로(데모 앱) 그대로입니다.
 - 가드 위치: [`aws-frontend-deploy.yml`](../.github/workflows/aws-frontend-deploy.yml) 의 `gate` job `Skip a release that is already live or older` 단계. 자동 실행(`workflow_run`)에서 `<PRODUCTION_FRONTEND_URL>/version.txt`(배포가 릴리스 루트에 넣는 커밋 SHA)를 읽어([`deploy_freshness.sh`](../.github/scripts/deploy_freshness.sh) `frontend-site`), 대상이 그 커밋과 같거나 조상이면 CI·백엔드 확인과 `build-and-deploy` 를 모두 건너뜁니다. `gate` 는 production Environment 밖이라 **승인 요청이 올라오기 전에** 끝납니다.
 - 같은 단계에서 대상이 더 새 커밋이어도, 운영 릴리스와 대상 사이에 배포 산출물에 닿는 경로가 하나도 바뀌지 않았으면(문서만 바뀐 커밋 등) 자동 실행을 건너뜁니다(#3459). 경로 목록과 규칙은 [배포 순서](aws-frontend-deployment.md#8-배포-순서--ci-판정과-백엔드-선후-3018)에 있습니다.

@@ -11,9 +11,9 @@
 
 <br/><br/>
 
-[![소개 페이지](https://img.shields.io/badge/INTRO_PAGE-소개_페이지-6B7280?style=for-the-badge&logo=googlechrome&logoColor=white)](https://oncarefit.com/)
-[![사용자 앱](https://img.shields.io/badge/APP-사용자-3eafdf?style=for-the-badge&logo=flutter&logoColor=white)](https://oncarefit.com/member/)
-[![트레이너 웹](https://img.shields.io/badge/WEB-트레이너-235C88?style=for-the-badge&logo=safari&logoColor=white)](https://oncarefit.com/trainer/)
+[![소개 페이지](https://img.shields.io/badge/INTRO_PAGE-소개_페이지-6B7280?style=for-the-badge&logo=googlechrome&logoColor=white)](https://cse-sudo.github.io/on-care/)
+[![사용자 앱](https://img.shields.io/badge/APP-사용자-3eafdf?style=for-the-badge&logo=flutter&logoColor=white)](https://cse-sudo.github.io/on-care/member/)
+[![트레이너 웹](https://img.shields.io/badge/WEB-트레이너-235C88?style=for-the-badge&logo=safari&logoColor=white)](https://cse-sudo.github.io/on-care/trainer/)
 [![소개 영상](https://img.shields.io/badge/YOUTUBE-소개_영상-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/UjQv-CDadok)
 
 <br/>
@@ -200,7 +200,7 @@ Sources — 자체 온라인 설문(2026년, 응답 60명 / PT 경험자 40명) 
 <tr><td><b>Backend</b></td><td>FastAPI · SQLAlchemy · Alembic · JWT · Docker</td></tr>
 <tr><td><b>Database</b></td><td>PostgreSQL (Neon) · pgvector (식단 사진 축소본도 DB 에 저장) · 첨부 저장소 S3(운영) · 로컬 디스크(개발) (채팅 이미지, 주간 리포트 PDF)</td></tr>
 <tr><td><b>AI</b></td><td>Vision AI(VLM) 식단 인식 · LLM 코칭 · 임베딩 모델(768차원) + pgvector 벡터 검색 기반 RAG · 공공 영양성분 DB(농진청·식약처) 매칭 · 운동 MET 기반 칼로리 계산</td></tr>
-<tr><td><b>Infra</b></td><td>백엔드 AWS ECR + ECS Express Mode(Fargate, staging·production) · 프론트 GitHub Pages(데모, 커스텀 도메인) · 프론트 AWS S3 + CloudFront(<code>aws-frontend-deploy.yml</code>, 저장소 변수로 켬) · GitHub Actions (CI/CD)</td></tr>
+<tr><td><b>Infra</b></td><td>프론트 GitHub Pages(로그인 없는 체험판, 현재 공개 중) · GitHub Actions (CI/CD) · 프로젝트 기간 운영: 백엔드 AWS ECR + ECS Express Mode(Fargate), 프론트 AWS S3 + CloudFront (종료, 배포 코드는 보존)</td></tr>
 <tr><td><b>External API</b></td><td>카카오 (지도 JS SDK · 로컬 장소 검색) · 소셜 로그인 (카카오 · 구글) · 공공데이터 (농촌진흥청 국가표준식품성분표 · 식약처 식품영양성분 DB · 한국건강증진개발원 운동 MET — KOGL 제4유형)</td></tr>
 </tbody>
 </table>
