@@ -222,11 +222,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get authDemoAction => '체험하기';
 
   @override
-  String get authServiceEndedTitle => '서비스가 종료되었어요';
-
-  @override
-  String get authServiceEndedMessage =>
-      '지금은 로그인 없이 예시 데이터로 둘러보는 체험판만 이용할 수 있어요.';
+  String get authServiceEndedNotice => '서비스가 종료되어 체험판만 이용할 수 있습니다.';
 
   @override
   String get authDemoNote => '예시 데이터 사용 · 회원 연동은 로그인 후';

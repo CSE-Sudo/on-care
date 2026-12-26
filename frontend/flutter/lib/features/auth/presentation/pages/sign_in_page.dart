@@ -510,10 +510,13 @@ class _ServiceEndedEntry extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AppBanner(
+        Text(
+          l.authServiceEndedNotice,
           key: const Key('serviceEndedNotice'),
-          title: l.authServiceEndedTitle,
-          message: l.authServiceEndedMessage,
+          textAlign: TextAlign.center,
+          style: context.oncare
+              .text(OnCareTypography.bodySmall)
+              .copyWith(color: OnCareColors.textSecondary),
         ),
         const SizedBox(height: OnCareSpacing.s16),
         AppButton(
