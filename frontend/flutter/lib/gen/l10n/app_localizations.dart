@@ -5464,6 +5464,18 @@ abstract class AppLocalizations {
   /// **'체험하기'**
   String get authDemoAction;
 
+  /// No description provided for @authServiceEndedTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'서비스가 종료되었어요'**
+  String get authServiceEndedTitle;
+
+  /// No description provided for @authServiceEndedMessage.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금은 로그인 없이 예시 데이터로 둘러보는 체험판만 이용할 수 있어요.'**
+  String get authServiceEndedMessage;
+
   /// No description provided for @authDemoNote.
   ///
   /// In ko, this message translates to:

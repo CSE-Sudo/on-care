@@ -254,210 +254,217 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       // 이메일·비밀번호를 한 묶음으로 알려 함께 채우고 저장하게 한다(#2295).
       // 화면을 그냥 떠날 때는 저장하지 않는다 — 기본값(commit)이면 틀린
       // 비밀번호를 남기고 나가도 저장 제안이 뜬다.
-      child: AutofillGroup(
-        onDisposeAction: AutofillContextAction.cancel,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            // 트레이너 계정으로 로그인하려 했다(#3137). 다음 로그인 시도까지
-            // 남겨, 같은 계정으로 다시 시도하지 않고 트레이너 웹으로 가게 한다.
-            if (ref.watch(trainerAccountNoticeProvider)) ...<Widget>[
-              _TrainerAccountNotice(address: trainerWebAddress()),
-              const SizedBox(height: OnCareSpacing.s16),
-            ],
-            AppTextField(
-              key: const ValueKey<String>('member-login-email'),
-              controller: _email,
-              hint: l.authEmailHint,
-              errorText: _errors.of(_Field.email),
-              prefixIcon: AppIcon.setOf(context).mail,
-              size: AppFieldSize.large,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              // 로그인 아이디가 이메일이다 — 비밀번호 관리자는 username 을 보고
-              // 비밀번호 칸과 짝을 짓는다(#2295).
-              autofillHints: const <String>[
-                AutofillHints.username,
-                AutofillHints.email,
-              ],
-              onChanged: _onEdited,
-            ),
-            const SizedBox(height: OnCareSpacing.s12),
-            AppTextField(
-              key: const ValueKey<String>('member-login-password'),
-              controller: _password,
-              hint: l.authPasswordHint,
-              errorText: _errors.of(_Field.password),
-              prefixIcon: AppIcon.setOf(context).lock,
-              size: AppFieldSize.large,
-              obscureText: _obscure,
-              textInputAction: TextInputAction.done,
-              autofillHints: const <String>[AutofillHints.password],
-              onChanged: _onEdited,
-              onSubmitted: (_) => _login(),
-              // 트레이너 웹 로그인과 같은 부품이다(#2226).
-              suffix: AppPasswordToggle(
-                obscure: _obscure,
-                showLabel: l.a11yShowPassword,
-                hideLabel: l.a11yHidePassword,
-                onPressed: () => setState(() => _obscure = !_obscure),
-              ),
-            ),
-            // 이메일·비밀번호를 잊은 회원이 되찾는 입구(#2824). 비밀번호 칸
-            // 바로 아래 오른쪽 — 막혔다는 걸 깨닫는 자리다. 좁은 폭에서는
-            // 줄을 바꾼다.
-            Wrap(
-              alignment: WrapAlignment.end,
-              children: <Widget>[
-                AppButton(
-                  key: const ValueKey<String>('member-login-find-email'),
-                  label: l.authFindEmail,
-                  onPressed: _loading
-                      ? null
-                      : () => context.push(AppRoutes.findEmail),
-                  variant: AppButtonVariant.text,
-                  size: OnCareButtonSize.small,
-                ),
-                AppButton(
-                  key: const ValueKey<String>('member-login-forgot-password'),
-                  label: l.authForgotPassword,
-                  onPressed: _loading
-                      ? null
-                      : () => context.push(AppRoutes.passwordReset),
-                  variant: AppButtonVariant.text,
-                  size: OnCareButtonSize.small,
-                ),
-              ],
-            ),
-            const SizedBox(height: OnCareSpacing.s12),
-            AppButton(
-              key: const ValueKey<String>('member-login-submit'),
-              label: l.authSignInAction,
-              onPressed: _login,
-              loading: _loading,
-              size: OnCareButtonSize.large,
-              fullWidth: true,
-            ),
-            const SizedBox(height: OnCareSpacing.s16),
-            ...<Widget>[
-              AppLabeledDivider(label: l.authSocialDivider),
-              const SizedBox(height: OnCareSpacing.s16),
-              // 전체 폭 버튼이면 로그인 버튼과 무게가 같고 화면이 길어진다 —
-              // 원형 아이콘 버튼으로 가운데에 나란히 둔다(#1783).
-              //
-              // 키가 없는 provider 는 자리를 지킨 채 꺼 두고, 하나도 없으면 아래에
-              // '준비 중' 안내를 단다 — 숨기면 화면 배치가 바뀐다(#2769).
-              //
-              // 웹 구글은 구글이 그리는 같은 크기의 원형 버튼이다(#330).
-              //
-              // 애플은 iOS 에만 같은 크기로 둔다(#3499, App Review Guideline 4.8).
-              AppSocialLoginRow(
+      child: config.showsServiceEnded
+          ? _ServiceEndedEntry(onEnterDemo: () => _enterDemo(demoSite))
+          : AutofillGroup(
+              onDisposeAction: AutofillContextAction.cancel,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  AppSocialLoginButton(
-                    key: const ValueKey<String>('member-login-kakao'),
-                    provider: AppSocialProvider.kakao,
-                    label: l.authKakaoAction,
-                    onPressed:
-                        _loading || !social.isEnabled(SocialLoginProvider.kakao)
-                        ? null
-                        : () => _social(SocialLoginProvider.kakao),
+                  // 트레이너 계정으로 로그인하려 했다(#3137). 다음 로그인 시도까지
+                  // 남겨, 같은 계정으로 다시 시도하지 않고 트레이너 웹으로 가게 한다.
+                  if (ref.watch(trainerAccountNoticeProvider)) ...<Widget>[
+                    _TrainerAccountNotice(address: trainerWebAddress()),
+                    const SizedBox(height: OnCareSpacing.s16),
+                  ],
+                  AppTextField(
+                    key: const ValueKey<String>('member-login-email'),
+                    controller: _email,
+                    hint: l.authEmailHint,
+                    errorText: _errors.of(_Field.email),
+                    prefixIcon: AppIcon.setOf(context).mail,
+                    size: AppFieldSize.large,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    // 로그인 아이디가 이메일이다 — 비밀번호 관리자는 username 을 보고
+                    // 비밀번호 칸과 짝을 짓는다(#2295).
+                    autofillHints: const <String>[
+                      AutofillHints.username,
+                      AutofillHints.email,
+                    ],
+                    onChanged: _onEdited,
                   ),
-                  social.googleButton(
-                    busy: _loading,
-                    appButton: AppSocialLoginButton(
-                      key: const ValueKey<String>('member-login-google'),
-                      provider: AppSocialProvider.google,
-                      label: l.authGoogleAction,
-                      onPressed:
-                          _loading ||
-                              !social.isEnabled(SocialLoginProvider.google)
-                          ? null
-                          : () => _social(SocialLoginProvider.google),
-                    ),
-                    disabledAppButton: AppSocialLoginButton(
-                      key: const ValueKey<String>('member-login-google'),
-                      provider: AppSocialProvider.google,
-                      label: l.authGoogleAction,
-                      onPressed: null,
+                  const SizedBox(height: OnCareSpacing.s12),
+                  AppTextField(
+                    key: const ValueKey<String>('member-login-password'),
+                    controller: _password,
+                    hint: l.authPasswordHint,
+                    errorText: _errors.of(_Field.password),
+                    prefixIcon: AppIcon.setOf(context).lock,
+                    size: AppFieldSize.large,
+                    obscureText: _obscure,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const <String>[AutofillHints.password],
+                    onChanged: _onEdited,
+                    onSubmitted: (_) => _login(),
+                    // 트레이너 웹 로그인과 같은 부품이다(#2226).
+                    suffix: AppPasswordToggle(
+                      obscure: _obscure,
+                      showLabel: l.a11yShowPassword,
+                      hideLabel: l.a11yHidePassword,
+                      onPressed: () => setState(() => _obscure = !_obscure),
                     ),
                   ),
-                  if (social.offers(SocialLoginProvider.apple))
-                    AppSocialLoginButton(
-                      key: const ValueKey<String>('member-login-apple'),
-                      provider: AppSocialProvider.apple,
-                      label: l.authAppleAction,
-                      onPressed:
-                          _loading ||
-                              !social.isEnabled(SocialLoginProvider.apple)
-                          ? null
-                          : () => _social(SocialLoginProvider.apple),
+                  // 이메일·비밀번호를 잊은 회원이 되찾는 입구(#2824). 비밀번호 칸
+                  // 바로 아래 오른쪽 — 막혔다는 걸 깨닫는 자리다. 좁은 폭에서는
+                  // 줄을 바꾼다.
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    children: <Widget>[
+                      AppButton(
+                        key: const ValueKey<String>('member-login-find-email'),
+                        label: l.authFindEmail,
+                        onPressed: _loading
+                            ? null
+                            : () => context.push(AppRoutes.findEmail),
+                        variant: AppButtonVariant.text,
+                        size: OnCareButtonSize.small,
+                      ),
+                      AppButton(
+                        key: const ValueKey<String>(
+                          'member-login-forgot-password',
+                        ),
+                        label: l.authForgotPassword,
+                        onPressed: _loading
+                            ? null
+                            : () => context.push(AppRoutes.passwordReset),
+                        variant: AppButtonVariant.text,
+                        size: OnCareButtonSize.small,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: OnCareSpacing.s12),
+                  AppButton(
+                    key: const ValueKey<String>('member-login-submit'),
+                    label: l.authSignInAction,
+                    onPressed: _login,
+                    loading: _loading,
+                    size: OnCareButtonSize.large,
+                    fullWidth: true,
+                  ),
+                  const SizedBox(height: OnCareSpacing.s16),
+                  ...<Widget>[
+                    AppLabeledDivider(label: l.authSocialDivider),
+                    const SizedBox(height: OnCareSpacing.s16),
+                    // 전체 폭 버튼이면 로그인 버튼과 무게가 같고 화면이 길어진다 —
+                    // 원형 아이콘 버튼으로 가운데에 나란히 둔다(#1783).
+                    //
+                    // 키가 없는 provider 는 자리를 지킨 채 꺼 두고, 하나도 없으면 아래에
+                    // '준비 중' 안내를 단다 — 숨기면 화면 배치가 바뀐다(#2769).
+                    //
+                    // 웹 구글은 구글이 그리는 같은 크기의 원형 버튼이다(#330).
+                    //
+                    // 애플은 iOS 에만 같은 크기로 둔다(#3499, App Review Guideline 4.8).
+                    AppSocialLoginRow(
+                      children: <Widget>[
+                        AppSocialLoginButton(
+                          key: const ValueKey<String>('member-login-kakao'),
+                          provider: AppSocialProvider.kakao,
+                          label: l.authKakaoAction,
+                          onPressed:
+                              _loading ||
+                                  !social.isEnabled(SocialLoginProvider.kakao)
+                              ? null
+                              : () => _social(SocialLoginProvider.kakao),
+                        ),
+                        social.googleButton(
+                          busy: _loading,
+                          appButton: AppSocialLoginButton(
+                            key: const ValueKey<String>('member-login-google'),
+                            provider: AppSocialProvider.google,
+                            label: l.authGoogleAction,
+                            onPressed:
+                                _loading ||
+                                    !social.isEnabled(
+                                      SocialLoginProvider.google,
+                                    )
+                                ? null
+                                : () => _social(SocialLoginProvider.google),
+                          ),
+                          disabledAppButton: AppSocialLoginButton(
+                            key: const ValueKey<String>('member-login-google'),
+                            provider: AppSocialProvider.google,
+                            label: l.authGoogleAction,
+                            onPressed: null,
+                          ),
+                        ),
+                        if (social.offers(SocialLoginProvider.apple))
+                          AppSocialLoginButton(
+                            key: const ValueKey<String>('member-login-apple'),
+                            provider: AppSocialProvider.apple,
+                            label: l.authAppleAction,
+                            onPressed:
+                                _loading ||
+                                    !social.isEnabled(SocialLoginProvider.apple)
+                                ? null
+                                : () => _social(SocialLoginProvider.apple),
+                          ),
+                      ],
                     ),
+                    if (!social.anyEnabled) ...<Widget>[
+                      const SizedBox(height: OnCareSpacing.s8),
+                      Text(
+                        l.authSocialComingSoon,
+                        key: const ValueKey<String>('member-login-social-soon'),
+                        textAlign: TextAlign.center,
+                        style: context.oncare
+                            .text(OnCareTypography.bodySmall)
+                            .copyWith(color: OnCareColors.textSecondary),
+                      ),
+                    ],
+                    const SizedBox(height: OnCareSpacing.s12),
+                  ],
+                  // Wrap 인 이유: Row 로 두면 좁은 폭·큰 글자에서 화면 밖으로 넘친다.
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        l.authNoAccountQuestion,
+                        style: context.oncare
+                            .text(OnCareTypography.bodySmall)
+                            .copyWith(color: OnCareColors.textSecondary),
+                      ),
+                      AppButton(
+                        label: l.authSignUpAction,
+                        onPressed: () => context.push(AppRoutes.signUp),
+                        variant: AppButtonVariant.text,
+                        size: OnCareButtonSize.small,
+                      ),
+                    ],
+                  ),
+                  // 로그인 없이 들어가는 경로는 기본으로 감춰 둔다 — 되돌릴
+                  // 여지를 남겨야 해서 지우는 대신 플래그로 막았다. (#1526)
+                  // 데모 배포는 이 플래그를 켠다(#3423). 로그인이 이 화면의 주 동작이라
+                  // 맨 아래 알약 버튼으로 두어 꽉 찬 로그인 버튼과 구별한다(#3432).
+                  // 운영 웹 빌드는 데모 사이트 주소를 받아 같은 버튼을 띄운다(#3437).
+                  if (config.showDemoEntry || demoSite != null) ...<Widget>[
+                    const SizedBox(height: OnCareSpacing.s16),
+                    Center(
+                      child: AppButton(
+                        key: const Key('demoEnterButton'),
+                        label: l.authDemoAction,
+                        onPressed: _loading ? null : () => _enterDemo(demoSite),
+                        variant: AppButtonVariant.brandOutline,
+                        pill: true,
+                      ),
+                    ),
+                    // 배포 데모는 두 앱이 각자 브라우저 안의 예시 데이터로 돈다 —
+                    // 한쪽에서 남긴 기록이 다른 쪽에 보이지 않는 것을 미리 알린다(#3423).
+                    const SizedBox(height: OnCareSpacing.s8),
+                    Text(
+                      l.authDemoNote,
+                      key: const Key('demoEntryNote'),
+                      textAlign: TextAlign.center,
+                      style: context.oncare
+                          .text(OnCareTypography.caption)
+                          .copyWith(color: OnCareColors.textTertiary),
+                    ),
+                  ],
                 ],
               ),
-              if (!social.anyEnabled) ...<Widget>[
-                const SizedBox(height: OnCareSpacing.s8),
-                Text(
-                  l.authSocialComingSoon,
-                  key: const ValueKey<String>('member-login-social-soon'),
-                  textAlign: TextAlign.center,
-                  style: context.oncare
-                      .text(OnCareTypography.bodySmall)
-                      .copyWith(color: OnCareColors.textSecondary),
-                ),
-              ],
-              const SizedBox(height: OnCareSpacing.s12),
-            ],
-            // Wrap 인 이유: Row 로 두면 좁은 폭·큰 글자에서 화면 밖으로 넘친다.
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                Text(
-                  l.authNoAccountQuestion,
-                  style: context.oncare
-                      .text(OnCareTypography.bodySmall)
-                      .copyWith(color: OnCareColors.textSecondary),
-                ),
-                AppButton(
-                  label: l.authSignUpAction,
-                  onPressed: () => context.push(AppRoutes.signUp),
-                  variant: AppButtonVariant.text,
-                  size: OnCareButtonSize.small,
-                ),
-              ],
             ),
-            // 로그인 없이 들어가는 경로는 기본으로 감춰 둔다 — 되돌릴
-            // 여지를 남겨야 해서 지우는 대신 플래그로 막았다. (#1526)
-            // 데모 배포는 이 플래그를 켠다(#3423). 로그인이 이 화면의 주 동작이라
-            // 맨 아래 알약 버튼으로 두어 꽉 찬 로그인 버튼과 구별한다(#3432).
-            // 운영 웹 빌드는 데모 사이트 주소를 받아 같은 버튼을 띄운다(#3437).
-            if (config.showDemoEntry || demoSite != null) ...<Widget>[
-              const SizedBox(height: OnCareSpacing.s16),
-              Center(
-                child: AppButton(
-                  key: const Key('demoEnterButton'),
-                  label: l.authDemoAction,
-                  onPressed: _loading ? null : () => _enterDemo(demoSite),
-                  variant: AppButtonVariant.brandOutline,
-                  pill: true,
-                ),
-              ),
-              // 배포 데모는 두 앱이 각자 브라우저 안의 예시 데이터로 돈다 —
-              // 한쪽에서 남긴 기록이 다른 쪽에 보이지 않는 것을 미리 알린다(#3423).
-              const SizedBox(height: OnCareSpacing.s8),
-              Text(
-                l.authDemoNote,
-                key: const Key('demoEntryNote'),
-                textAlign: TextAlign.center,
-                style: context.oncare
-                    .text(OnCareTypography.caption)
-                    .copyWith(color: OnCareColors.textTertiary),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }
@@ -484,6 +491,39 @@ class _TrainerAccountNotice extends StatelessWidget {
       onAction: target == null
           ? null
           : () => launchUrl(target, webOnlyWindowName: '_self'),
+    );
+  }
+}
+
+/// 서비스 종료 안내 — 로그인·가입 대신 체험판으로 들어가는 길만 남긴다.
+///
+/// 로그인 화면과 같은 틀·버튼 크기를 써서 로고 아래 자리만 바뀐다.
+class _ServiceEndedEntry extends StatelessWidget {
+  const _ServiceEndedEntry({required this.onEnterDemo});
+
+  final VoidCallback onEnterDemo;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AppBanner(
+          key: const Key('serviceEndedNotice'),
+          title: l.authServiceEndedTitle,
+          message: l.authServiceEndedMessage,
+        ),
+        const SizedBox(height: OnCareSpacing.s16),
+        AppButton(
+          key: const Key('demoEnterButton'),
+          label: l.authDemoAction,
+          onPressed: onEnterDemo,
+          size: OnCareButtonSize.large,
+          fullWidth: true,
+        ),
+      ],
     );
   }
 }

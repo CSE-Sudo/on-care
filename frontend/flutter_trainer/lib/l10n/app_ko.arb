@@ -143,6 +143,8 @@
   "authNoAccountQuestion": "계정이 없으신가요?",
   "authSignUpAction": "회원가입",
   "authDemoAction": "체험하기",
+  "authServiceEndedTitle": "서비스가 종료되었어요",
+  "authServiceEndedMessage": "지금은 로그인 없이 예시 데이터로 둘러보는 체험판만 이용할 수 있어요.",
   "authDemoNote": "예시 데이터 사용 · 회원 연동은 로그인 후",
   "authSocialDivider": "SNS 계정으로 로그인",
   "@authSocialDivider": {
