@@ -3050,6 +3050,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get authDemoAction => '체험하기';
 
   @override
+  String get authServiceEndedNotice => '서비스가 종료되어 체험판만 이용할 수 있습니다.';
+
+  @override
   String get authDemoNote => '예시 데이터 사용 · 트레이너 연동은 로그인 후';
 
   @override

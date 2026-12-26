@@ -161,6 +161,7 @@ class AppConfig {
     this.showDemoEntry = false,
     this.demoSiteUrl,
     this.demoAutoEnter = false,
+    this.serviceEnded = false,
     this.iosAppStoreId,
     this.demoBuild = false,
     this.socialLogin = const SocialLoginConfig(),
@@ -259,6 +260,14 @@ class AppConfig {
   /// 화면이 그 빌드를 쓰는 이유다.
   bool get autoEntersDemo => demoAutoEnter && demoBuild && useMockApi;
 
+  /// 서비스 종료 표시 — `--dart-define=SERVICE_ENDED=true`. 데모 Pages 의 목업
+  /// 빌드(`deploy.yml`)만 넘긴다. 실제로 쓰이는지는 [showsServiceEnded] 가 정한다.
+  final bool serviceEnded;
+
+  /// 로그인 화면이 입력 칸 대신 종료 안내와 `체험하기` 만 보이는가. 서버로
+  /// 로그인하는 빌드에서는 값이 섞여 와도 거짓이다.
+  bool get showsServiceEnded => serviceEnded && demoBuild && useMockApi;
+
   /// App Store 의 앱 ID(숫자, `https://apps.apple.com/app/id<ID>`). (#3045)
   ///
   /// 앱을 App Store Connect 에 등록해야 정해지므로 `--dart-define=IOS_APP_STORE_ID`
@@ -329,6 +338,8 @@ class AppConfig {
     const demoSiteUrl = String.fromEnvironment('DEMO_SITE_URL');
     // 데모 Pages 목업 빌드만 넘긴다(#3437). 기동하면 곧장 데모로 들어간다.
     const demoAutoEnter = bool.fromEnvironment('DEMO_AUTO_ENTER');
+    // 데모 Pages 목업 빌드만 넘긴다. 로그인 화면이 종료 안내로 바뀐다.
+    const serviceEnded = bool.fromEnvironment('SERVICE_ENDED');
     const iosAppStoreId = String.fromEnvironment('IOS_APP_STORE_ID');
     // 데모 Pages 빌드만 넘긴다(#3022). 릴리스 가드가 목업을 허용하는 근거다.
     const demoBuild = kDemoBuild;
@@ -348,6 +359,8 @@ class AppConfig {
       demoSiteUrl: demoSiteUrl.trim().isEmpty ? null : demoSiteUrl.trim(),
       // ignore: avoid_redundant_argument_values
       demoAutoEnter: demoAutoEnter,
+      // ignore: avoid_redundant_argument_values
+      serviceEnded: serviceEnded,
       iosAppStoreId: iosAppStoreId.trim().isEmpty ? null : iosAppStoreId.trim(),
       // ignore: avoid_redundant_argument_values
       demoBuild: demoBuild,

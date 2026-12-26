@@ -76,7 +76,7 @@
 - 백엔드를 켠 그 컴퓨터에서만 동작합니다. 다른 기기·방문자에게는 앱이 서버에 닿지 않습니다. Safari 는 https 페이지의 `http://localhost` 요청을 막습니다.
 - 데모 사이트 전체가 이 빌드로 바뀝니다. 확인이 끝나면 `mock` 으로 다시 배포합니다(`main` push 도 `mock` 으로 되돌립니다).
 - 앱의 릴리스 가드는 `DEMO_BUILD=true` 이고 API 주소가 localhost·127.0.0.1 일 때만 `http`·`ENV=dev` 를 허용합니다. CSP 는 `PAGES_CSP_ALLOW_LOCAL=1` 일 때만 그 출처 하나를 더 엽니다.
-- 목업 데모와 달리 열면 로그인 화면이 뜹니다 — 곧장 데모 진입(`DEMO_AUTO_ENTER`, #3437)은 목업 빌드에만 넘깁니다([운영 앱의 체험하기는 데모 Pages 로 보냅니다](#운영-앱의-체험하기는-데모-pages-로-보냅니다)).
+- 목업 데모와 달리 열면 로그인 화면이 뜹니다 — 서비스 종료 안내(`SERVICE_ENDED`)는 목업 빌드에만 넘깁니다([운영 앱의 체험하기는 데모 Pages 로 보냅니다](#운영-앱의-체험하기는-데모-pages-로-보냅니다)).
 
 ## 랜딩 바로가기와 og:url·canonical
 
@@ -246,18 +246,18 @@ AWS 배포 자체에 문제가 생겼을 때도 같은 방법으로 추가 배�
 
 ### 운영 앱의 체험하기는 데모 Pages 로 보냅니다
 
-운영 서버는 데모 폴백이 꺼져 있어(`ENV=prod`) 운영 빌드에서 앱 안 데모로 들어가면 화면이 모두 401 로 빕니다. 그래서 운영 웹 빌드(`aws-frontend-deploy.yml`)는 `--dart-define=DEMO_SITE_URL=<데모 Pages 의 같은 앱 주소>` 를 넘기고, 두 앱의 로그인 화면은 이 값이 있으면 `체험하기` 를 띄워 **같은 탭에서 그 주소로 옮깁니다**(#3437). 데모 Pages 의 목업 빌드는 `--dart-define=DEMO_AUTO_ENTER=true` 를 받아 **방문할 때마다** 저장된 토큰이 없으면 로그인 화면 없이 곧장 데모로 들어갑니다 — 소개 페이지의 앱 바로가기는 운영으로 가므로 이 사이트의 앱은 둘러보기 전용입니다. 운영 앱이 붙이는 진입 표시 `?demo=1`(해시 라우트 `#/…` 앞의 질의라 라우터 위치에는 섞이지 않음)도 그대로 둡니다 — `DEMO_AUTO_ENTER` 를 받지 않는 Pages 실서버(`real`·`local`) 빌드에서 체험하기가 곧장 데모로 이어지게 하는 몫입니다.
+운영 서버는 데모 폴백이 꺼져 있어(`ENV=prod`) 운영 빌드에서 앱 안 데모로 들어가면 화면이 모두 401 로 빕니다. 그래서 운영 웹 빌드(`aws-frontend-deploy.yml`)는 `--dart-define=DEMO_SITE_URL=<데모 Pages 의 같은 앱 주소>` 를 넘기고, 두 앱의 로그인 화면은 이 값이 있으면 `체험하기` 를 띄워 **같은 탭에서 그 주소로 옮깁니다**(#3437). 운영을 종료한 지금 데모 Pages 의 목업 빌드는 `--dart-define=SERVICE_ENDED=true` 를 받아, 로그인 화면 자리에 **서비스 종료 안내와 `체험하기` 만** 띄웁니다. 운영 앱이 붙이는 진입 표시 `?demo=1`(해시 라우트 `#/…` 앞의 질의라 라우터 위치에는 섞이지 않음)도 그대로 둡니다 — Pages 실서버(`real`·`local`) 빌드에서 체험하기가 곧장 데모로 이어지게 하는 몫입니다.
 
 | 빌드 | 그냥 열었을 때 | `?demo=1` 로 열었을 때 | 로그인 화면 `체험하기` |
 | --- | --- | --- | --- |
 | 운영 웹(AWS) | 로그인 화면 | 무시 — 로그인 화면(데모 진입이 닫힌 빌드) | `DEMO_SITE_URL` 이 있으면 뜸 → 데모 Pages 의 같은 앱(`…/member/?demo=1`, `…/trainer/?demo=1`)으로 이동 |
-| 데모 Pages `mock`(main push 기본, `DEMO_AUTO_ENTER=true`) | 로그인 화면 없이 곧장 데모 | 곧장 데모 | 앱 안 데모로 진입(로그아웃한 뒤 보임) |
+| 데모 Pages `mock`(main push 기본, `SERVICE_ENDED=true`) | 서비스 종료 안내 화면 | 곧장 데모 | 앱 안 데모로 진입 |
 | 데모 Pages `real`·`local`(수동 실행) | 로그인 화면 | 로그인 화면 없이 곧장 데모 | 앱 안 데모로 진입 |
 | 로컬 개발(`flutter run`) | 로그인 화면 | 웹이고 `SHOW_DEMO_ENTRY` 를 주면 곧장 데모 | `SHOW_DEMO_ENTRY` 를 주면 앱 안 데모 |
 | 모바일 스토어 빌드 | 로그인 화면 | 해당 없음 | 숨김 |
 
-- 곧장 들어가는 판단은 **페이지를 열 때 한 번**입니다(세션 복원). 데모에서 로그아웃하면 그 페이지에서는 로그인 화면에 머물러 데모 계정 로그인 등을 해 볼 수 있고, 다시 데모로 끌려가지 않습니다. 새로 고치면(토큰이 없으면) 다시 데모로 들어갑니다. 데모 계정으로 로그인했으면 새로 고쳐도 그 세션이 복원됩니다.
-- `DEMO_AUTO_ENTER` 는 `deploy.yml` 이 목업(`mock`) 빌드에만 넘기고, 앱도 데모 빌드 표시(`DEMO_BUILD=true`)가 있는 목업 빌드에서만 따릅니다(`AppConfig.autoEntersDemo`) — `local`(내 컴퓨터 백엔드)·`real`(staging) 빌드는 실서버 로그인을 보려고 쓰는 빌드라 로그인 화면이 그대로입니다. 운영 웹 빌드 검사(`check_web_release_defines.sh`)는 `DEMO_AUTO_ENTER=true` 가 섞이면 멈춥니다.
+- 곧장 들어가는 판단은 **페이지를 열 때 한 번**입니다(세션 복원). 목업 데모에서 로그아웃하거나 새로 고치면 종료 안내 화면으로 돌아옵니다.
+- `SERVICE_ENDED` 는 `deploy.yml` 이 목업(`mock`) 빌드에만 넘기고, 앱도 데모 빌드 표시(`DEMO_BUILD=true`)가 있는 목업 빌드에서만 따릅니다(`AppConfig.showsServiceEnded`) — `local`(내 컴퓨터 백엔드)·`real`(staging) 빌드는 실서버 로그인을 보려고 쓰는 빌드라 로그인 화면이 그대로입니다. 운영 웹 빌드 검사(`check_web_release_defines.sh`)는 `SERVICE_ENDED=true` 가 섞이면 멈춥니다. 로그인 화면 없이 곧장 데모로 들어가는 `DEMO_AUTO_ENTER`(#3437)는 앱에 남아 있지만 지금은 넘기지 않습니다.
 
 - 데모 사이트 주소는 job 환경 변수 `DEMO_SITE_URL`(기본 `https://cse-sudo.github.io/on-care/`)에 앱 폴더를 붙여 넘깁니다. Pages 주소가 바뀌면 저장소 변수 `DEMO_SITE_URL` 로 덮습니다.
 - `https://` 가 아닌 값은 앱이 버리고 버튼도 띄우지 않습니다. 빌드 전 검사(`check_web_release_defines.sh`)는 질의·조각이 붙었거나 평문·로컬 주소면 멈춥니다.

@@ -17,6 +17,7 @@
 #  - DEMO_BUILD=true 금지 — 데모 Pages 빌드(deploy.yml) 전용 표시
 #  - SHOW_DEMO_ENTRY=true 금지 — 운영 로그인 화면에 데모 진입 버튼이 생긴다
 #  - DEMO_AUTO_ENTER=true 금지 — 데모 Pages 목업 빌드 전용(기동하면 곧장 데모, #3437)
+#  - SERVICE_ENDED=true 금지 — 데모 Pages 목업 빌드 전용(로그인 대신 종료 안내)
 #  - REAL_API 는 비어 있어야 함 — 목업 빌드에서 일부 기능만 실서버로 여는 데모 스위치
 #  - --dart-define-from-file 금지 — 파일 안의 값은 여기서 보지 못한다
 #  - DEMO_SITE_URL 은 비어 있거나 https://호스트/경로 여야 함(#3437) — 로그인 화면 `체험하기` 가
@@ -83,7 +84,7 @@ if [ "$(lower "$(value_of USE_MOCK_API)")" != "false" ]; then
   errors+=("USE_MOCK_API=false 가 없습니다. 빠뜨리면 기기 안 데모 데이터로 도는 앱이 배포됩니다.")
 fi
 
-for flag in DEMO_BUILD SHOW_DEMO_ENTRY DEMO_AUTO_ENTER; do
+for flag in DEMO_BUILD SHOW_DEMO_ENTRY DEMO_AUTO_ENTER SERVICE_ENDED; do
   if [ "$(lower "$(value_of "$flag")")" = "true" ]; then
     errors+=("$flag=true 는 데모 빌드 전용입니다. 운영 웹 빌드 인자에서 지우세요.")
   fi
