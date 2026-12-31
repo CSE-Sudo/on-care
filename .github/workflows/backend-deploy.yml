@@ -216,7 +216,7 @@ jobs:
 
       # 이미지 푸시 역할은 ECR 쓰기만 가진다. 서비스는 바꾸지 못한다(#3019).
       - name: Configure AWS credentials (image push)
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_BACKEND_IMAGE_PUSH_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}

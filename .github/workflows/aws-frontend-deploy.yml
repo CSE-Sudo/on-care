@@ -293,7 +293,7 @@ jobs:
       # 뒤의 업로드 단계에서 다시 받는다.
       - name: Configure AWS credentials (live release check)
         if: github.event_name == 'workflow_run' && needs.gate.outputs.live_state == 'unknown'
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_FRONTEND_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -357,7 +357,7 @@ jobs:
 
       - name: Set up Flutter
         if: steps.live.outputs.deploy == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           # Flutter 를 고정한다. `channel: stable` 만 두면 새 stable 이 나온 순간
@@ -546,7 +546,7 @@ jobs:
 
       - name: Configure AWS credentials (OIDC)
         if: steps.live.outputs.deploy == 'true'
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_FRONTEND_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}

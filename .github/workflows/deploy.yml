@@ -64,7 +64,7 @@ jobs:
         run: bash .github/scripts/landing_site_url.sh check index.html
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           # Flutter 를 고정한다. `channel: stable` 만 두면 새 stable 이 나온 순간
@@ -297,7 +297,7 @@ jobs:
         run: bash .github/scripts/landing_site_url.sh redirect public/index.html "$PRODUCTION_FRONTEND_URL"
 
       - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public
 
