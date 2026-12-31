@@ -110,6 +110,7 @@ class AppConfig {
     this.showDemoEntry = false,
     this.demoSiteUrl,
     this.demoAutoEnter = false,
+    this.serviceEnded = false,
     this.sentryDsn,
     this.demoBuild = false,
     this.socialLogin = const SocialLoginConfig(),
@@ -163,6 +164,14 @@ class AppConfig {
   /// [demoAutoEnter] 를 받았을 때만 참이다. 데모 Pages 의 실서버(`real`·`local`)
   /// 빌드나 운영 빌드에서는 값이 섞여 와도 거짓이다.
   bool get autoEntersDemo => demoAutoEnter && demoBuild && useMockApi;
+
+  /// 서비스 종료 표시 — `--dart-define=SERVICE_ENDED=true`. 데모 Pages 의 목업
+  /// 빌드(`deploy.yml`)만 넘긴다. 실제로 쓰이는지는 [showsServiceEnded] 가 정한다.
+  final bool serviceEnded;
+
+  /// 로그인 화면이 입력 칸 대신 종료 안내와 `체험하기` 만 보이는가. 서버로
+  /// 로그인하는 빌드에서는 값이 섞여 와도 거짓이다.
+  bool get showsServiceEnded => serviceEnded && demoBuild && useMockApi;
 
   /// 에러 추적(Sentry) 수신 주소. 비어 있으면 보내지 않는다 (#2839).
   ///
@@ -232,6 +241,8 @@ class AppConfig {
     const demoSiteUrl = String.fromEnvironment('DEMO_SITE_URL');
     // 데모 Pages 목업 빌드만 넘긴다(#3437). 기동하면 곧장 데모로 들어간다.
     const demoAutoEnter = bool.fromEnvironment('DEMO_AUTO_ENTER');
+    // 데모 Pages 목업 빌드만 넘긴다. 로그인 화면이 종료 안내로 바뀐다.
+    const serviceEnded = bool.fromEnvironment('SERVICE_ENDED');
     const sentryDsn = String.fromEnvironment('SENTRY_DSN');
     // 데모 Pages 빌드만 넘긴다(#3022). 릴리스 가드가 목업을 허용하는 근거다.
     const demoBuild = kDemoBuild;
@@ -246,6 +257,8 @@ class AppConfig {
       demoSiteUrl: demoSiteUrl.trim().isEmpty ? null : demoSiteUrl.trim(),
       // ignore: avoid_redundant_argument_values
       demoAutoEnter: demoAutoEnter,
+      // ignore: avoid_redundant_argument_values
+      serviceEnded: serviceEnded,
       sentryDsn: sentryDsn.isEmpty ? null : sentryDsn,
       // ignore: avoid_redundant_argument_values
       demoBuild: demoBuild,

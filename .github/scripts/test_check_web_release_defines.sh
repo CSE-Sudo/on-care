@@ -52,6 +52,7 @@ expect fail 'REAL_API 여러 기능' "${GOOD[@]}" --dart-define=REAL_API=ai-coac
 
 # 기동하면 곧장 데모 — 데모 Pages 목업 빌드 전용(#3437)
 expect fail '곧장 데모 진입' "${GOOD[@]}" --dart-define=DEMO_AUTO_ENTER=true
+expect fail '서비스 종료 안내' "${GOOD[@]}" --dart-define=SERVICE_ENDED=true
 expect pass '곧장 데모 진입 꺼짐' "${GOOD[@]}" --dart-define=DEMO_AUTO_ENTER=false
 
 # 체험하기가 옮겨 갈 둘러보기 데모 주소(#3437)
