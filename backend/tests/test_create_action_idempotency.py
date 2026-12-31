@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from threading import Barrier
 from uuid import uuid4
 
@@ -12,12 +13,16 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import inspect, or_, select
 
+from app.core import clock
 from app.models.models import ChatMessage, Notification, TrainerSchedule
 
 TRAINER = "trainer-demo"
 MEMBER = "user-jisu"
 OTHER_MEMBER = "user-7d4e9a2c5f18"
 KEY_PREFIX = "idem605-"
+#: 데모 시드는 오늘 타임라인(17:00·18:00 등)을 깔아 둔다. 날짜를 고정하면 그날에만 겹침(409)으로
+#: 깨지므로 실행일에서 멀리 띄운다.
+SCHEDULE_DAY = clock.today() + timedelta(days=200)
 
 
 def _trainer_token(client) -> str:
@@ -46,7 +51,7 @@ def _schedule_body(
     key: str | None, *, note: str = "", time: str = "16:00"
 ) -> dict:
     body = {
-        "date": "2026-12-31",
+        "date": SCHEDULE_DAY.isoformat(),
         "time": time,
         "client_name": "신규 상담",
         "type": "상담",
@@ -425,7 +430,7 @@ def test_concurrent_same_key_creates_one_row(client, db_session, operation):
     expected_body = (
         chat_body
         if operation == "chat"
-        else f"12월 31일 16:00 · {schedule_type}"
+        else f"{SCHEDULE_DAY.month}월 {SCHEDULE_DAY.day}일 16:00 · {schedule_type}"
     )
     expected_user = TRAINER if operation == "chat" else MEMBER
     assert (

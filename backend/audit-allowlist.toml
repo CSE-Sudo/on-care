@@ -17,5 +17,9 @@
 # package = "example-package"
 # reason = "고친 버전이 아직 없고, 취약한 함수(파서 X)를 앱에서 부르지 않는다."
 # review_by = 2026-12-31
-#
-# 지금은 허용 항목이 없다(2026-10 기준 잠금 파일에서 보고된 취약점 없음).
+
+[[ignore]]
+id = "CVE-2026-137940"
+package = "pillow"
+reason = "고친 버전이 아직 없다. ImageMath 의 정수 나눗셈·나머지 연산에서만 나는 충돌인데, 앱은 ImageMath 를 쓰지 않는다(app/services/image_sanitize.py 는 Image·ImageOps 만 사용)."
+review_by = 2027-06-25
