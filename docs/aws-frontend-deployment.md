@@ -4,7 +4,7 @@ Flutter 회원 앱과 트레이너 웹을 하나의 private S3 버킷에 올리�
 
 이 변경을 `main`에 병합해도 AWS 배포는 즉시 시작되지 않습니다. `AWS_FRONTEND_DEPLOY_ENABLED` 저장소 변수가 정확히 `true`일 때만 별도 AWS 워크플로가 실행됩니다. GitHub Pages 데모 사이트는 이 배포와 별개로 계속 운영됩니다 — **데모와 운영은 서로 다른 도메인**입니다([5절](#5-데모pages와-운영cloudfront)).
 
-> **현재 상태(2026-10-14~): AWS 배포는 켜져 있습니다.** 아래 1~4단계(인프라 생성·변수 등록·첫 활성화)는 끝났고 `AWS_FRONTEND_DEPLOY_ENABLED` 는 `true` 입니다. 끄는 경우와 다시 켜는 기준은 [`frontend_deployment.md`](frontend_deployment.md#aws-배포-스위치) 에 정리했습니다.
+> **현재 상태: 프로젝트가 끝나 AWS 운영을 종료했습니다**(2026-12-26). CloudFormation 스택·S3 버킷·CloudFront 와 저장소 변수 `AWS_FRONTEND_DEPLOY_ENABLED`·`PRODUCTION_FRONTEND_URL` 을 지웠고, 공개 주소는 GitHub Pages 체험판(`cse-sudo.github.io/on-care`) 하나입니다. 이 문서는 다시 켤 때를 위해 남겨 둔 것으로, 그때는 아래 1단계부터 새로 진행합니다. 다시 켜는 기준은 [`frontend_deployment.md`](frontend_deployment.md#aws-배포-스위치) 에 정리했습니다.
 
 ## 사전 조건
 
@@ -192,7 +192,7 @@ GitHub 저장소의 `Settings` → `Secrets and variables` → `Actions` → `Va
 | `AWS_FRONTEND_BUCKET` | `BucketName` 출력값 |
 | `AWS_FRONTEND_DISTRIBUTION_ID` | `DistributionId` 출력값 |
 | `API_BASE_URL` | 운영 백엔드 주소 + `/v1` (예: `https://<운영 API 도메인>/v1`). 두 웹 앱이 이 주소로 실서버를 봅니다 |
-| `PRODUCTION_FRONTEND_URL` | 운영 프런트 출처, 끝 `/` 없이(지금은 운영 도메인 `https://oncarefit.com`). 옛 커밋 재배포 가드가 승인 전에 `version.txt` 를 읽습니다([8절](#8-배포-순서--ci-판정과-백엔드-선후-3018), #3269). 데모 Pages 배포는 이 주소로 랜딩의 앱 바로가기를 바꿉니다(#3437) |
+| `PRODUCTION_FRONTEND_URL` | 운영 프런트 출처, 끝 `/` 없이(운영 중에는 `https://oncarefit.com` 이었고, 종료하면서 지웠습니다). 옛 커밋 재배포 가드가 승인 전에 `version.txt` 를 읽습니다([8절](#8-배포-순서--ci-판정과-백엔드-선후-3018), #3269). 데모 Pages 배포는 이 주소로 랜딩의 앱 바로가기를 바꿉니다(#3437) |
 | `DEMO_SITE_URL`(선택) | 운영 앱 로그인 화면 `체험하기` 가 옮겨 갈 데모 Pages 주소, 끝 `/` 포함(비우면 `https://cse-sudo.github.io/on-care/`). 워크플로가 `member/`·`trainer/` 를 붙여 두 앱에 넘깁니다([`frontend_deployment.md`](frontend_deployment.md#운영-앱의-체험하기는-데모-pages-로-보냅니다), #3437) |
 
 `API_BASE_URL` 이 없거나 형식이 틀리면 `Deploy Frontend to AWS` 가 빌드 전에 실패합니다. 규칙은 [`frontend_deployment.md`](frontend_deployment.md#api_base_url-저장소-변수) 에 있습니다.

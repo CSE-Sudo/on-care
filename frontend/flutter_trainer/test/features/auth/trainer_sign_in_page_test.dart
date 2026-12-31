@@ -460,6 +460,34 @@ void main() {
       expect(find.text('예시 데이터 사용 · 회원 연동은 로그인 후'), findsOneWidget);
     });
 
+    testWidgets('서비스 종료 빌드는 종료 안내와 체험하기만 보이고 데모로 들어간다', (tester) async {
+      final container = await pumpTrainerApp(
+        tester,
+        config: const AppConfig(
+          environment: Environment.dev,
+          apiBaseUrl: 'http://localhost/v1',
+          useMockApi: true,
+          demoBuild: true,
+          serviceEnded: true,
+        ),
+      );
+
+      expect(find.byKey(const Key('serviceEndedNotice')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('trainer-login-submit')),
+        findsNothing,
+      );
+      expect(find.text('회원가입'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('demoEnterButton')));
+      await tester.pump();
+      expect(
+        container.read(sessionControllerProvider).status,
+        SessionStatus.demo,
+      );
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('login with credentials authenticates and navigates away', (
       tester,
     ) async {
